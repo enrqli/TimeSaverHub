@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TimeSaver Hub</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        .task-enter {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .drag-over-col {
+            outline: 2px dashed #6366f1;
+            outline-offset: -2px;
+            background-color: rgba(99, 102, 241, 0.08) !important;
+        }
+        .drag-over-card {
+            border-top: 3px solid #6366f1 !important;
+        }
+        .dragging-card {
+            opacity: 0.45;
+            transform: scale(0.98);
+        }
+        .time-slot-hover {
+            background-color: rgba(99, 102, 241, 0.12) !important;
+        }
+        .now-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: #ef4444;
+            z-index: 20;
+            pointer-events: none;
+        }
+        .now-line::before {
+            content: '';
+            position: absolute;
+            left: -5px;
+            top: -4px;
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            background-color: #ef4444;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen transition-colors duration-200">
+    <!-- App Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+        <!-- Header -->
+        <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">TimeSaver Hub</h1>
+                    <p id="current-date" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">One-page smart workspace</p>
+                </div>
+            </div>
+
+            <!-- View Switcher: Today Hub / Weekly Schedule -->
+            <div class="flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
+                <button id="tab-today" onclick="switchView('today')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm">
+                    Today Hub
+                </button>
+                <button id="tab-week" onclick="switchView('week')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+                    Weekly Schedule
+                </button>
+            </div>
+
+            <!-- Header Actions -->
+            <div class="flex items-center gap-2.5">
+                <button onclick="openRolloverModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 text-xs font-semibold transition cursor-pointer">
+                    <span>🌙</span>
+                    <span class="hidden sm:inline">End-of-Day Wrap</span>
+                </button>
+                <button id="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-slate-600 dark:text-slate-300 transition cursor-pointer">
+                    <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>
+                    </svg>
+                    <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9H21M3 12H2m15.36-6.36l-.71.71M6.34 17.66l-.71.71m12.02 0l-.71-.71M6.34 6.34l-.71-.71M12 7a5 5 0 100 10 5 5 0 000-10z"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Quick Natural Language Capture Bar -->
+        <section class="mb-6">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm">
+                <form id="quick-capture-form" class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="relative flex-1">
+                        <input
+                            id="capture-input"
+                            type="text"
+                            placeholder='Try: "Math homework tomorrow at 4pm 30m high" or "Reply to Sarah 5m low"'
+                            class="w-full pl-4 pr-11 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition placeholder:text-slate-400"
+                        />
+                        <button type="button" onclick="simulateVoiceCapture()" title="Voice capture (simulated)" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15a3 3 0 003-3V6a3 3 0 10-6 0v6a3 3 0 003 3z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <button type="submit" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-500/20 transition cursor-pointer shrink-0">
+                        + Smart Add
+                    </button>
+                </form>
+
+                <!-- Live Parsing Preview -->
+                <div id="parse-preview" class="hidden mt-2.5 px-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span class="font-medium text-indigo-600 dark:text-indigo-400">Smart Parse:</span>
+                    <span id="preview-title" class="font-semibold text-slate-700 dark:text-slate-200"></span>
+                    <span id="preview-time" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800"></span>
+                    <span id="preview-duration" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800"></span>
+                    <span id="preview-energy" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 1: Main Today Hub Grid -->
+        <div id="today-view" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Column: Timeline & Tasks -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold">Smart Timeline</h2>
+                            <p id="task-stats" class="text-xs text-slate-500 dark:text-slate-400">0 of 0 completed</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="autoRescheduleTasks()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 text-xs font-semibold transition cursor-pointer">
+                                Auto-Reschedule
+                            </button>
+                            <button onclick="clearCompletedTasks()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 text-xs font-semibold transition cursor-pointer">
+                                Clear Done
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Chips -->
+                    <div class="flex flex-wrap items-center gap-2 mb-4">
+                        <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white">All</button>
+                        <button onclick="setFilter('quick')" data-filter="quick" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">⚡ 5m Quick Wins</button>
+                        <button onclick="setFilter('high')" data-filter="high" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">🔥 High Energy</button>
+                        <button onclick="setFilter('medium')" data-filter="medium" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">⚡ Medium Energy</button>
+                        <button onclick="setFilter('low')" data-filter="low" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">🌿 Low Energy</button>
+                    </div>
+
+                    <!-- Task List -->
+                    <div id="task-list" class="flex flex-col gap-2.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Focus Timer, Routines, Scratchpad -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                <!-- Built-in Pomodoro Focus Timer -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h2 class="text-base font-bold">Focus Timer</h2>
+                        <div class="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">
+                            <button onclick="setTimerMode('focus')" id="mode-focus" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer"><span id="focus-tab-label">25m</span> Focus</button>
+                            <button onclick="setTimerMode('break')" id="mode-break" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer"><span id="break-tab-label">5m</span> Break</button>
+                        </div>
+                    </div>
+
+                    <!-- Customizable Durations & Notification Status -->
+                    <div class="grid grid-cols-2 gap-2 mb-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+                        <label class="flex flex-col gap-1">
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Focus (mins)</span>
+                            <input
+                                id="focus-minutes-input"
+                                type="number"
+                                min="1"
+                                max="180"
+                                value="25"
+                                onchange="updateTimerDurations()"
+                                class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                            />
+                        </label>
+                        <label class="flex flex-col gap-1">
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Break (mins)</span>
+                            <input
+                                id="break-minutes-input"
+                                type="number"
+                                min="1"
+                                max="90"
+                                value="5"
+                                onchange="updateTimerDurations()"
+                                class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                            />
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 mb-2 px-1">
+                        <span id="notif-status-text" class="text-[11px] text-slate-500 dark:text-slate-400">Alerts when on another tab:</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                onclick="triggerTimerRingAlert('Test alert: Focus timer complete!')"
+                                class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
+                            >
+                                Test
+                            </button>
+                            <button
+                                type="button"
+                                id="notif-enable-btn"
+                                onclick="requestTimerNotificationPermission()"
+                                class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                            >
+                                Enable Alerts
+                            </button>
+                        </div>
+                    </div>
+                    <div id="notif-diagnostic" class="hidden mb-2 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-[10px] text-slate-600 dark:text-slate-300 leading-relaxed"></div>
+
+                    <!-- Persistent Ring Alert Banner (stays visible until dismissed) -->
+                    <div id="timer-ring-alert" class="hidden mb-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/40 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-base animate-bounce shrink-0">🔔</span>
+                            <div id="timer-ring-alert-msg" class="text-xs font-bold text-amber-900 dark:text-amber-200 leading-snug">
+                                Timer finished!
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="stopTimerRingAlert()"
+                            class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
+                        >
+                            Dismiss
+                        </button>
+                    </div>
+
+                    <div class="text-center py-3">
+                        <div id="timer-display" class="text-5xl font-extrabold tracking-tight tabular-nums text-slate-800 dark:text-white">25:00</div>
+                        <p id="timer-status" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ready for a distraction-free sprint</p>
+                    </div>
+                    <div class="flex items-center justify-center gap-2.5 mt-1">
+                        <button id="timer-start-btn" onclick="toggleTimer()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">
+                            Start
+                        </button>
+                        <button onclick="resetTimer()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition cursor-pointer">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- One-Tap Routine Templates -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-bold">One-Tap Routines</h2>
+                        <button onclick="openRoutineCustomizer('morning')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+                            ⚙️ Customize
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
+                            <button onclick="loadRoutine('morning')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer">
+                                <div class="text-lg mb-0.5">☀️</div>
+                                <div id="routine-label-morning" class="text-xs font-bold">Morning Reset</div>
+                                <div id="routine-count-morning" class="text-[11px] text-slate-400">3 tasks</div>
+                            </button>
+                            <button onclick="openRoutineCustomizer('morning')" class="self-start text-[10px] font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
+                                Edit steps
+                            </button>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
+                            <button onclick="loadRoutine('study')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer">
+                                <div class="text-lg mb-0.5">📚</div>
+                                <div id="routine-label-study" class="text-xs font-bold">Study Sprint</div>
+                                <div id="routine-count-study" class="text-[11px] text-slate-400">3 tasks</div>
+                            </button>
+                            <button onclick="openRoutineCustomizer('study')" class="self-start text-[10px] font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
+                                Edit steps
+                            </button>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
+                            <button onclick="loadRoutine('eod')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer">
+                                <div class="text-lg mb-0.5">🌙</div>
+                                <div id="routine-label-eod" class="text-xs font-bold">EOD Wrap</div>
+                                <div id="routine-count-eod" class="text-[11px] text-slate-400">2 tasks</div>
+                            </button>
+                            <button onclick="openRoutineCustomizer('eod')" class="self-start text-[10px] font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
+                                Edit steps
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Scratchpad / Brain-Dump Box -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex-1 flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-bold">Quick Scratchpad</h2>
+                        <span id="scratchpad-saved" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium opacity-0 transition-opacity">Saved</span>
+                    </div>
+                    <textarea
+                        id="scratchpad"
+                        rows="8"
+                        placeholder="Brain-dump ideas, links, or quick reminders here. Auto-saves instantly..."
+                        class="w-full flex-1 resize-none rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition placeholder:text-slate-400"
+                    ></textarea>
+                    <div class="flex items-center justify-between mt-2.5">
+                        <span class="text-[11px] text-slate-400">Stored locally in your browser</span>
+                        <button onclick="clearScratchpad()" class="text-xs font-medium text-slate-400 hover:text-rose-500 transition cursor-pointer">
+                            Clear notes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: Interactive Drag-and-Drop Weekly Schedule -->
+        <section id="week-view" class="hidden">
+            <!-- Weekly Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3">
+                <div>
+                    <h2 class="text-lg font-bold">Weekly Time-Block Schedule</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Compact vertical view (7 AM – 10 PM). Drag tasks across days or timeslots to rearrange.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <input
+                        id="week-search"
+                        type="text"
+                        oninput="renderWeekBoard()"
+                        placeholder="Filter tasks..."
+                        class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs w-36 sm:w-44 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    />
+                    <button onclick="scrollToNowInWeek()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 dark:text-rose-300 text-xs font-semibold transition cursor-pointer">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                        Jump to Now
+                    </button>
+                    <button onclick="autoBalanceWeek()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 text-xs font-semibold transition cursor-pointer">
+                        Auto-Balance
+                    </button>
+                    <button onclick="rolloverOverdueToToday()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 text-xs font-semibold transition cursor-pointer">
+                        Rollover Backlog
+                    </button>
+                </div>
+            </div>
+
+            <!-- Customizable Quick Tap Task Bar -->
+            <div class="mb-3 p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+                    <input
+                        id="quick-tap-title"
+                        type="text"
+                        value="Review notes"
+                        placeholder="Quick task item..."
+                        class="lg:col-span-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    />
+                    <select id="quick-tap-day" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
+                        <option value="Today">Today</option>
+                        <option value="Tomorrow">Tomorrow</option>
+                        <option value="Mon">Monday</option>
+                        <option value="Tue">Tuesday</option>
+                        <option value="Wed">Wednesday</option>
+                        <option value="Thu">Thursday</option>
+                        <option value="Fri">Friday</option>
+                        <option value="Sat">Saturday</option>
+                        <option value="Sun">Sunday</option>
+                    </select>
+                    <input
+                        id="quick-tap-time"
+                        type="time"
+                        value="14:00"
+                        class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
+                    />
+                    <select id="quick-tap-energy" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
+                        <option value="high">🔥 High Energy</option>
+                        <option value="medium" selected>⚡ Medium Energy</option>
+                        <option value="low">🌿 Low Energy</option>
+                    </select>
+                    <select id="quick-tap-recurrence" onchange="toggleQuickTapDays()" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
+                        <option value="once">Once</option>
+                        <option value="daily">Every Day</option>
+                        <option value="custom">Specific Days</option>
+                    </select>
+                    <button
+                        type="button"
+                        onclick="addCustomizableQuickTask()"
+                        class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer"
+                    >
+                        + Tap to Add
+                    </button>
+                </div>
+                <div id="quick-tap-days-row" class="hidden flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">Days:</span>
+                    <button type="button" data-qday="Mon" onclick="toggleQuickTapDay('Mon')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Mon</button>
+                    <button type="button" data-qday="Tue" onclick="toggleQuickTapDay('Tue')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Tue</button>
+                    <button type="button" data-qday="Wed" onclick="toggleQuickTapDay('Wed')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Wed</button>
+                    <button type="button" data-qday="Thu" onclick="toggleQuickTapDay('Thu')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Thu</button>
+                    <button type="button" data-qday="Fri" onclick="toggleQuickTapDay('Fri')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Fri</button>
+                    <button type="button" data-qday="Sat" onclick="toggleQuickTapDay('Sat')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Sat</button>
+                    <button type="button" data-qday="Sun" onclick="toggleQuickTapDay('Sun')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Sun</button>
+                </div>
+            </div>
+
+            <!-- Live "What to do right now" Banner -->
+            <div id="now-banner" class="mb-3 px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/30 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold text-xs shrink-0">
+                        NOW
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <span id="live-clock-badge" class="font-bold text-rose-600 dark:text-rose-400 tabular-nums">--:--</span>
+                            <span>•</span>
+                            <span id="now-context-label">Current schedule focus</span>
+                        </div>
+                        <div id="now-what-to-do" class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                            Checking what to do right now...
+                        </div>
+                    </div>
+                </div>
+                <div id="now-action-slot" class="flex items-center gap-2 shrink-0"></div>
+            </div>
+
+            <!-- Compact Multi-Column Board: All Columns Visible Together on Desktop -->
+            <div class="overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+                <div id="week-board" class="grid grid-flow-col auto-cols-[210px] sm:auto-cols-[195px] xl:grid-cols-8 xl:auto-cols-auto gap-2 min-w-max xl:min-w-0 items-start">
+                    <!-- Rendered dynamically by renderWeekBoard() -->
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 2-Minute End-of-Day Rollover Modal -->
+    <div id="rollover-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+            <h3 class="text-lg font-bold mb-1">2-Minute End-of-Day Wrap</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Quickly clear finished work and push leftovers to tomorrow.</p>
+            <div id="rollover-summary" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm mb-4"></div>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <button onclick="rolloverToTomorrow()" class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+                    Push Leftovers to Tomorrow
+                </button>
+                <button onclick="clearAllTasks()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300 text-xs font-semibold transition cursor-pointer">
+                    Clear All
+                </button>
+                <button onclick="closeRolloverModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold transition cursor-pointer">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customize Routine Modal -->
+    <div id="routine-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-xl w-full shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                    <h3 class="text-lg font-bold">Customize Routine</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Edit items, times, durations, energy, or make them repeat weekly.</p>
+                </div>
+                <div class="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">
+                    <button type="button" onclick="openRoutineCustomizer('morning')" id="rtab-morning" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer">Morning</button>
+                    <button type="button" onclick="openRoutineCustomizer('study')" id="rtab-study" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer">Study</button>
+                    <button type="button" onclick="openRoutineCustomizer('eod')" id="rtab-eod" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer">EOD</button>
+                </div>
+            </div>
+
+            <div id="routine-editor-list" class="flex-1 overflow-y-auto space-y-2 my-2 pr-1">
+                <!-- Rendered dynamically -->
+            </div>
+
+            <button type="button" onclick="addRoutineStepRow()" class="mt-2 w-full py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-500/10 transition cursor-pointer">
+                + Add Step to Routine
+            </button>
+
+            <div class="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" onclick="closeRoutineCustomizer()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold transition cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" onclick="saveRoutineCustomizer()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+                    Save Routine
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-lg">
+        <span id="toast-icon">✅</span>
+        <span id="toast-msg">Saved</span>
+    </div>
+
+    <script>
+        // --- State & Storage Keys ---
+        const STORAGE_TASKS = 'timesaver_hub_tasks_v1';
+        const STORAGE_NOTES = 'timesaver_hub_notes_v1';
+        const STORAGE_THEME = 'timesaver_hub_theme_v1';
+        const STORAGE_ROUTINES = 'timesaver_hub_routines_v1';
+        const STORAGE_TIMER_CONFIG = 'timesaver_hub_timer_cfg_v1';
+
+        const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const BOARD_COLUMNS = ['Backlog', ...WEEK_DAYS];
+        const START_HOUR = 7;  // 7:00 AM
+        const END_HOUR = 22;   // 10:00 PM
+        const HOUR_HEIGHT = 52; // enough vertical room so task titles stay legible
+        const DAY_FULL_NAMES = {
+            Backlog: 'Unscheduled',
+            Mon: 'Monday',
+            Tue: 'Tuesday',
+            Wed: 'Wednesday',
+            Thu: 'Thursday',
+            Fri: 'Friday',
+            Sat: 'Saturday',
+            Sun: 'Sunday'
+        };
+
+        const starterTasks = [
+            { id: 't1', title: 'Review Physics notes & formulas', time: '09:30', duration: 30, energy: 'high', done: false, day: 'Today', weekday: 'Sat', order: 0, repeatWeekly: false },
+            { id: 't2', title: 'Reply to group project message', time: '10:15', duration: 5, energy: 'low', done: false, day: 'Today', weekday: 'Sat', order: 1, repeatWeekly: true },
+            { id: 't3', title: 'Draft history essay outline', time: '11:00', duration: 45, energy: 'medium', done: false, day: 'Today', weekday: 'Mon', order: 0, repeatWeekly: false },
+            { id: 't4', title: 'Organize desk & refill water bottle', time: '12:00', duration: 5, energy: 'low', done: true, day: 'Today', weekday: 'Sun', order: 0, repeatWeekly: true },
+            { id: 't5', title: 'Practice 10 vocabulary flashcards', time: '14:00', duration: 15, energy: 'medium', done: false, day: 'Today', weekday: 'Backlog', order: 0, repeatWeekly: false }
+        ];
+
+        const defaultRoutines = {
+            morning: [
+                { title: 'Drink water & stretch', time: '08:00', duration: 5, energy: 'low', day: 'Today', repeatWeekly: true },
+                { title: 'Pick top 3 priorities for today', time: '08:10', duration: 5, energy: 'low', day: 'Today', repeatWeekly: true },
+                { title: 'Clear desk & open workspace', time: '08:15', duration: 5, energy: 'low', day: 'Today', repeatWeekly: false }
+            ],
+            study: [
+                { title: 'Mute phone & close extra tabs', time: '15:00', duration: 5, energy: 'low', day: 'Today', repeatWeekly: false },
+                { title: 'Deep study sprint (25m Pomodoro)', time: '15:05', duration: 25, energy: 'high', day: 'Today', repeatWeekly: false },
+                { title: 'Write 3-bullet summary of notes', time: '15:30', duration: 10, energy: 'low', day: 'Today', repeatWeekly: false }
+            ],
+            eod: [
+                { title: 'Review completed tasks', time: '20:30', duration: 5, energy: 'low', day: 'Today', repeatWeekly: true },
+                { title: 'Plan tomorrow’s first task', time: '20:35', duration: 5, energy: 'low', day: 'Today', repeatWeekly: true }
+            ]
+        };
+
+        let routines = JSON.parse(JSON.stringify(defaultRoutines));
+        let editingRoutineKey = 'morning';
+        let draftRoutineSteps = [];
+        let tasks = [];
+        let activeFilter = 'all';
+        let activeView = 'today';
+        let draggedTaskId = null;
+        let quickTapSelectedDays = ['Mon', 'Wed', 'Fri'];
+
+        // Timer State
+        let timerConfig = { focusMins: 25, breakMins: 5 };
+        let timerMode = 'focus';
+        let timerSeconds = 25 * 60;
+        let timerInterval = null;
+        let timerEndTimestamp = null;
+        let baseDocumentTitle = 'TimeSaver Hub';
+        let titleFlashInterval = null;
+        let chimeLoopInterval = null;
+
+        // --- Initialization ---
+        window.onload = function () {
+            baseDocumentTitle = document.title || 'TimeSaver Hub';
+
+            // Load saved timer durations
+            try {
+                const storedTimer = localStorage.getItem(STORAGE_TIMER_CONFIG);
+                if (storedTimer) {
+                    const parsedCfg = JSON.parse(storedTimer);
+                    timerConfig.focusMins = Math.min(180, Math.max(1, parseInt(parsedCfg.focusMins, 10) || 25));
+                    timerConfig.breakMins = Math.min(90, Math.max(1, parseInt(parsedCfg.breakMins, 10) || 5));
+                }
+            } catch (e) {
+                timerConfig = { focusMins: 25, breakMins: 5 };
+            }
+            const focusInp = document.getElementById('focus-minutes-input');
+            const breakInp = document.getElementById('break-minutes-input');
+            if (focusInp) focusInp.value = timerConfig.focusMins;
+            if (breakInp) breakInp.value = timerConfig.breakMins;
+            timerSeconds = (timerMode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
+            syncTimerLabels();
+            updateNotificationStatusUI();
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    stopTitleFlash();
+                }
+            });
+
+            // Display current date
+            const dateEl = document.getElementById('current-date');
+            if (dateEl) {
+                dateEl.textContent = new Date().toLocaleDateString(undefined, {
+                    weekday: 'long', month: 'short', day: 'numeric'
+                });
+            }
+
+            // Load theme
+            if (localStorage.getItem(STORAGE_THEME) === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+
+            // Load custom routines
+            try {
+                const storedRoutines = localStorage.getItem(STORAGE_ROUTINES);
+                if (storedRoutines) {
+                    routines = { ...JSON.parse(JSON.stringify(defaultRoutines)), ...JSON.parse(storedRoutines) };
+                }
+            } catch (e) {
+                routines = JSON.parse(JSON.stringify(defaultRoutines));
+            }
+            updateRoutineCardLabels();
+
+            // Load tasks
+            try {
+                const stored = localStorage.getItem(STORAGE_TASKS);
+                tasks = stored ? JSON.parse(stored) : [...starterTasks];
+                normalizeTaskWeekFields();
+                if (!stored) saveTasks();
+            } catch (e) {
+                tasks = [...starterTasks];
+            }
+
+            // Load scratchpad
+            const savedNotes = localStorage.getItem(STORAGE_NOTES) || '';
+            const scratchpad = document.getElementById('scratchpad');
+            if (scratchpad) {
+                scratchpad.value = savedNotes;
+                scratchpad.addEventListener('input', handleScratchpadInput);
+            }
+
+            // Capture input live preview & submit
+            const captureInput = document.getElementById('capture-input');
+            if (captureInput) captureInput.addEventListener('input', updateParsePreview);
+            const quickForm = document.getElementById('quick-capture-form');
+            if (quickForm) quickForm.addEventListener('submit', handleQuickAdd);
+
+            renderTasks();
+            renderWeekBoard();
+            updateTimerUI();
+
+            // Keep current-time indicator & "what to do right now" updated every 30s
+            setInterval(() => {
+                updateNowBanner();
+                if (activeView === 'week') renderWeekBoard();
+            }, 30000);
+        };
+
+        // --- Helper Functions ---
+        function getTodayShortDay() {
+            const idx = new Date().getDay(); // 0=Sun..6=Sat
+            return idx === 0 ? 'Sun' : WEEK_DAYS[idx - 1];
+        }
+
+        function normalizeTaskWeekFields() {
+            const todayShort = getTodayShortDay();
+            tasks.forEach((t, i) => {
+                if (!t.weekday) {
+                    t.weekday = t.day === 'Tomorrow'
+                        ? WEEK_DAYS[(WEEK_DAYS.indexOf(todayShort) + 1) % 7]
+                        : todayShort;
+                }
+                if (!t.recurrence) {
+                    t.recurrence = t.repeatWeekly ? 'daily' : 'once';
+                }
+                if (!Array.isArray(t.recurrenceDays)) {
+                    t.recurrenceDays = t.recurrence === 'daily' ? [...WEEK_DAYS] : [];
+                }
+                if (typeof t.order !== 'number') t.order = i;
+            });
+        }
+
+        function formatRecurrenceBadge(task) {
+            if (task.recurrence === 'daily') return '🔁 Daily';
+            if (task.recurrence === 'custom' && Array.isArray(task.recurrenceDays) && task.recurrenceDays.length > 0) {
+                return `🔁 ${task.recurrenceDays.join(', ')}`;
+            }
+            return '';
+        }
+
+        function createRecurringInstances(baseProps, targetWeekday, recurrence, recurrenceDays) {
+            const todayShort = getTodayShortDay();
+            const created = [];
+
+            if (recurrence === 'daily') {
+                WEEK_DAYS.forEach((d, idx) => {
+                    created.push({
+                        ...baseProps,
+                        id: 't_' + Date.now() + '_' + d + '_' + Math.random().toString(36).slice(2, 5),
+                        day: d === todayShort ? 'Today' : d,
+                        weekday: d,
+                        recurrence: 'daily',
+                        recurrenceDays: [...WEEK_DAYS],
+                        repeatWeekly: true,
+                        order: tasks.filter(t => t.weekday === d).length + idx
+                    });
+                });
+            } else if (recurrence === 'custom' && Array.isArray(recurrenceDays) && recurrenceDays.length > 0) {
+                const daysToUse = recurrenceDays.filter(d => WEEK_DAYS.includes(d));
+                daysToUse.forEach((d, idx) => {
+                    created.push({
+                        ...baseProps,
+                        id: 't_' + Date.now() + '_' + d + '_' + Math.random().toString(36).slice(2, 5),
+                        day: d === todayShort ? 'Today' : d,
+                        weekday: d,
+                        recurrence: 'custom',
+                        recurrenceDays: [...daysToUse],
+                        repeatWeekly: true,
+                        order: tasks.filter(t => t.weekday === d).length + idx
+                    });
+                });
+            } else {
+                created.push({
+                    ...baseProps,
+                    id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    weekday: targetWeekday,
+                    recurrence: 'once',
+                    recurrenceDays: [],
+                    repeatWeekly: false,
+                    order: tasks.filter(t => (t.weekday || 'Backlog') === targetWeekday).length
+                });
+            }
+
+            return created;
+        }
+
+        function saveTasks() {
+            try {
+                localStorage.setItem(STORAGE_TASKS, JSON.stringify(tasks));
+            } catch (e) {
+                showToast('Could not save tasks locally', '⚠️');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(STORAGE_THEME, isDark ? 'dark' : 'light');
+        }
+
+        function showToast(msg, icon = '✅') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2200);
+        }
+
+        function formatDisplayTime(hhmm) {
+            if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+            const [hStr, mStr] = hhmm.split(':');
+            let h = parseInt(hStr, 10);
+            const suffix = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            return `${h}:${mStr} ${suffix}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // --- View Switcher ---
+        function switchView(view) {
+            activeView = view;
+            const todayView = document.getElementById('today-view');
+            const weekView = document.getElementById('week-view');
+            const tabToday = document.getElementById('tab-today');
+            const tabWeek = document.getElementById('tab-week');
+
+            const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
+            const inactiveCls = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+
+            if (view === 'week') {
+                todayView.classList.add('hidden');
+                weekView.classList.remove('hidden');
+                tabWeek.className = activeCls;
+                tabToday.className = inactiveCls;
+                renderWeekBoard();
+                updateNowBanner();
+            } else {
+                weekView.classList.add('hidden');
+                todayView.classList.remove('hidden');
+                tabToday.className = activeCls;
+                tabWeek.className = inactiveCls;
+                renderTasks();
+            }
+        }
+
+        // --- Natural Language Quick Capture ---
+        function parseNaturalLanguage(input) {
+            let text = input.trim();
+            let day = 'Today';
+            let time = '';
+            let duration = 15;
+            let energy = 'medium';
+
+            // Match "tomorrow" including common typos like "tommorow", "tomorow", "tmr", "tmrw"
+            if (/\b(tomorrow|tommorow|tomorow|tmr|tmrw)\b/i.test(text)) {
+                day = 'Tomorrow';
+                text = text.replace(/\b(tomorrow|tommorow|tomorow|tmr|tmrw)\b/i, '').trim();
+            }
+
+            // Match "weekly" / "every week"
+            let repeatWeekly = false;
+            if (/\b(weekly|every\s*week)\b/i.test(text)) {
+                repeatWeekly = true;
+                text = text.replace(/\b(weekly|every\s*week)\b/i, '').trim();
+            }
+            // Match "weekly" / "every week" / "daily" / "every day" / specific day names
+            let recurrence = 'once';
+            let recurrenceDays = [];
+
+            if (/\b(daily|every\s*day)\b/i.test(text)) {
+                recurrence = 'daily';
+                recurrenceDays = [...WEEK_DAYS];
+                text = text.replace(/\b(daily|every\s*day)\b/i, '').trim();
+            } else {
+                const dayTokenMap = {
+                    mon: 'Mon', monday: 'Mon',
+                    tue: 'Tue', tues: 'Tue', tuesday: 'Tue',
+                    wed: 'Wed', wednesday: 'Wed',
+                    thu: 'Thu', thur: 'Thu', thurs: 'Thu', thursday: 'Thu',
+                    fri: 'Fri', friday: 'Fri',
+                    sat: 'Sat', saturday: 'Sat',
+                    sun: 'Sun', sunday: 'Sun'
+                };
+                const foundDays = [];
+                text = text.replace(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues|tue|wed|thurs|thur|thu|fri|sat|sun)\b/gi, match => {
+                    const mapped = dayTokenMap[match.toLowerCase()];
+                    if (mapped && !foundDays.includes(mapped)) foundDays.push(mapped);
+                    return '';
+                }).trim();
+
+                if (foundDays.length > 0) {
+                    recurrence = 'custom';
+                    recurrenceDays = WEEK_DAYS.filter(d => foundDays.includes(d));
+                } else if (/\b(weekly|every\s*week)\b/i.test(text)) {
+                    recurrence = 'daily';
+                    recurrenceDays = [...WEEK_DAYS];
+                    text = text.replace(/\b(weekly|every\s*week)\b/i, '').trim();
+                }
+            }
+
+            return {
+                title: text.replace(/\s{2,}/g, ' ').trim() || input.trim(),
+                time: time || '09:00',
+                duration,
+                energy,
+                day,
+                recurrence,
+                recurrenceDays,
+                repeatWeekly: recurrence !== 'once'
+            };
+        }
+
+        function formatEnergyLabel(energy) {
+            if (energy === 'high') return 'High energy';
+            if (energy === 'medium') return 'Medium energy';
+            return 'Low energy';
+        }
+
+        function updateParsePreview() {
+            const raw = document.getElementById('capture-input').value.trim();
+            const preview = document.getElementById('parse-preview');
+            if (!raw) {
+                preview.classList.add('hidden');
+                return;
+            }
+            const parsed = parseNaturalLanguage(raw);
+            document.getElementById('preview-title').textContent = parsed.title;
+            document.getElementById('preview-time').textContent = `${parsed.day} ${formatDisplayTime(parsed.time)}`;
+            document.getElementById('preview-duration').textContent = `${parsed.duration}m`;
+            document.getElementById('preview-energy').textContent = formatEnergyLabel(parsed.energy);
+            preview.classList.remove('hidden');
+        }
+
+        function simulateVoiceCapture() {
+            const samples = [
+                'Finish science worksheet tomorrow at 4pm 30m high',
+                'Reply to Alex about study notes 5m low',
+                'Review math formulas at 6pm 20m high'
+            ];
+            const pick = samples[Math.floor(Math.random() * samples.length)];
+            const input = document.getElementById('capture-input');
+            input.value = pick;
+            updateParsePreview();
+            showToast('Voice captured! Click Smart Add to save.', '🎙️');
+        }
+
+        function handleQuickAdd(e) {
+            e.preventDefault();
+            const inputEl = document.getElementById('capture-input');
+            const raw = inputEl.value.trim();
+            if (!raw) return;
+
+            const parsed = parseNaturalLanguage(raw);
+            const todayShort = getTodayShortDay();
+            const targetWeekday = activeView === 'week'
+                ? 'Backlog'
+                : (parsed.day === 'Tomorrow' ? WEEK_DAYS[(WEEK_DAYS.indexOf(todayShort) + 1) % 7] : todayShort);
+
+            const newItems = createRecurringInstances({
+                title: parsed.title,
+                time: parsed.time,
+                duration: parsed.duration,
+                energy: parsed.energy,
+                day: parsed.day,
+                done: false
+            }, targetWeekday, parsed.recurrence, parsed.recurrenceDays);
+
+            tasks.push(...newItems);
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+
+            inputEl.value = '';
+            document.getElementById('parse-preview').classList.add('hidden');
+            const recNote = parsed.recurrence === 'daily'
+                ? ' (Every Day)'
+                : parsed.recurrence === 'custom'
+                    ? ` (${parsed.recurrenceDays.join(', ')})`
+                    : '';
+            showToast(`Added "${parsed.title}"${recNote}`, '✅');
+        }
+
+        // --- Today Hub Task List ---
+        function setFilter(filter) {
+            activeFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white';
+                } else {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+                }
+            });
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            const stats = document.getElementById('task-stats');
+            if (!list) return;
+
+            const todayShort = getTodayShortDay();
+            const todayTasks = tasks.filter(t => (t.weekday || todayShort) === todayShort && t.day !== 'Tomorrow');
+
+            const filtered = todayTasks.filter(t => {
+                if (activeFilter === 'quick') return t.duration <= 5;
+                if (activeFilter === 'high') return t.energy === 'high';
+                if (activeFilter === 'medium') return t.energy === 'medium';
+                if (activeFilter === 'low') return t.energy === 'low';
+                return true;
+            });
+
+            const doneCount = todayTasks.filter(t => t.done).length;
+            if (stats) stats.textContent = `${doneCount} of ${todayTasks.length} completed today`;
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No tasks scheduled for today yet. Add one above or switch filters!</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(task => {
+                const energyBadge = task.energy === 'high'
+                    ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">High</span>'
+                    : task.energy === 'medium'
+                        ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Medium</span>'
+                        : '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">Low</span>';
+
+                return `
+                    <div class="task-enter flex items-center gap-3 p-3 rounded-xl border transition ${
+                        task.done
+                            ? 'bg-slate-50/70 dark:bg-slate-950/50 border-slate-100 dark:border-slate-800 opacity-65'
+                            : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-indigo-300'
+                    }">
+                        <input
+                            type="checkbox"
+                            ${task.done ? 'checked' : ''}
+                            onchange="toggleTask('${task.id}')"
+                            class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                        />
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm font-semibold truncate ${task.done ? 'line-through text-slate-400' : ''}">${escapeHtml(task.title)}</div>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                <span class="font-bold text-sm text-indigo-600 dark:text-indigo-400 tabular-nums">${formatDisplayTime(task.time)}</span>
+                                <span>•</span>
+                                <span>${task.duration}m</span>
+                                <span>•</span>
+                                <span>${escapeHtml(task.weekday || 'Backlog')}</span>
+                                ${formatRecurrenceBadge(task) ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">${formatRecurrenceBadge(task)}</span>` : ''}
+                                ${energyBadge}
+                            </div>
+                        </div>
+                        <button onclick="deleteTask('${task.id}')" title="Delete task" class="text-slate-400 hover:text-rose-500 p-1 cursor-pointer shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleQuickTapDays() {
+            const mode = document.getElementById('quick-tap-recurrence')?.value || 'once';
+            const row = document.getElementById('quick-tap-days-row');
+            if (!row) return;
+            if (mode === 'custom') {
+                row.classList.remove('hidden');
+                row.classList.add('flex');
+                renderQuickTapDayButtons();
+            } else {
+                row.classList.add('hidden');
+                row.classList.remove('flex');
+            }
+        }
+
+        function toggleQuickTapDay(day) {
+            if (quickTapSelectedDays.includes(day)) {
+                quickTapSelectedDays = quickTapSelectedDays.filter(d => d !== day);
+            } else {
+                quickTapSelectedDays.push(day);
+                quickTapSelectedDays = WEEK_DAYS.filter(d => quickTapSelectedDays.includes(d));
+            }
+            renderQuickTapDayButtons();
+        }
+
+        function renderQuickTapDayButtons() {
+            document.querySelectorAll('.qday-btn').forEach(btn => {
+                const d = btn.dataset.qday;
+                const active = quickTapSelectedDays.includes(d);
+                btn.className = active
+                    ? 'qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white cursor-pointer'
+                    : 'qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer';
+            });
+        }
+
+        function addCustomizableQuickTask() {
+            const titleEl = document.getElementById('quick-tap-title');
+            const dayEl = document.getElementById('quick-tap-day');
+            const timeEl = document.getElementById('quick-tap-time');
+            const energyEl = document.getElementById('quick-tap-energy');
+            const recEl = document.getElementById('quick-tap-recurrence');
+
+            const title = (titleEl?.value || '').trim() || 'Quick task';
+            const selectedDay = dayEl?.value || 'Today';
+            const time = timeEl?.value || '14:00';
+            const energy = energyEl?.value || 'medium';
+            const recurrence = recEl?.value || 'once';
+            const daysToUse = recurrence === 'custom' && quickTapSelectedDays.length > 0
+                ? [...quickTapSelectedDays]
+                : (recurrence === 'custom' ? [getTodayShortDay()] : []);
+
+            const todayShort = getTodayShortDay();
+            const tomorrowShort = WEEK_DAYS[(WEEK_DAYS.indexOf(todayShort) + 1) % 7];
+            let targetWeekday = selectedDay;
+            if (selectedDay === 'Today') targetWeekday = todayShort;
+            else if (selectedDay === 'Tomorrow') targetWeekday = tomorrowShort;
+
+            const created = createRecurringInstances({
+                title,
+                time,
+                duration: 20,
+                energy,
+                day: selectedDay === 'Today' ? 'Today' : (selectedDay === 'Tomorrow' ? 'Tomorrow' : targetWeekday),
+                done: false
+            }, targetWeekday, recurrence, daysToUse);
+
+            tasks.push(...created);
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            const msgSuffix = recurrence === 'daily'
+                ? ' (Every Day)'
+                : recurrence === 'custom'
+                    ? ` (${daysToUse.join(', ')})`
+                    : ` on ${targetWeekday} at ${formatDisplayTime(time)}`;
+            showToast(`Added "${title}"${msgSuffix}`, '⚡');
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            task.done = !task.done;
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+        }
+
+        function toggleTaskWeekly(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            task.repeatWeekly = !task.repeatWeekly;
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            showToast(task.repeatWeekly ? 'Set to repeat weekly' : 'Removed weekly repeat', '🔁');
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            showToast('Task removed', '🗑️');
+        }
+
+        function clearCompletedTasks() {
+            const before = tasks.length;
+            tasks = tasks.filter(t => !t.done);
+            const removed = before - tasks.length;
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            showToast(removed > 0 ? `Cleared ${removed} completed task${removed > 1 ? 's' : ''}` : 'No completed tasks to clear', '🧹');
+        }
+
+        function autoRescheduleTasks() {
+            const now = new Date();
+            let cursor = new Date(now.getTime() + 10 * 60000);
+            let shifted = 0;
+
+            tasks.forEach(t => {
+                if (!t.done) {
+                    const hh = String(cursor.getHours()).padStart(2, '0');
+                    const mm = String(Math.floor(cursor.getMinutes() / 5) * 5).padStart(2, '0');
+                    t.time = `${hh}:${mm}`;
+                    cursor = new Date(cursor.getTime() + ((t.duration || 15) + 5) * 60000);
+                    shifted++;
+                }
+            });
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            showToast(shifted > 0 ? `Rescheduled ${shifted} task${shifted > 1 ? 's' : ''} starting now!` : 'All tasks are already done!', '⏰');
+        }
+
+        // --- Focus Timer ---
+        function syncTimerLabels() {
+            const fLabel = document.getElementById('focus-tab-label');
+            const bLabel = document.getElementById('break-tab-label');
+            if (fLabel) fLabel.textContent = `${timerConfig.focusMins}m`;
+            if (bLabel) bLabel.textContent = `${timerConfig.breakMins}m`;
+        }
+
+        function updateTimerDurations() {
+            const focusInp = document.getElementById('focus-minutes-input');
+            const breakInp = document.getElementById('break-minutes-input');
+            const fMins = Math.min(180, Math.max(1, parseInt(focusInp?.value, 10) || 25));
+            const bMins = Math.min(90, Math.max(1, parseInt(breakInp?.value, 10) || 5));
+
+            timerConfig = { focusMins: fMins, breakMins: bMins };
+            if (focusInp) focusInp.value = fMins;
+            if (breakInp) breakInp.value = bMins;
+
+            try {
+                localStorage.setItem(STORAGE_TIMER_CONFIG, JSON.stringify(timerConfig));
+            } catch (e) {
+                // ignore storage errors
+            }
+
+            syncTimerLabels();
+
+            if (!timerInterval) {
+                timerSeconds = (timerMode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
+                updateTimerUI();
+            }
+            showToast(`Updated timer (${fMins}m focus / ${bMins}m break)`, '⏱️');
+        }
+
+        function updateNotificationStatusUI() {
+            const btn = document.getElementById('notif-enable-btn');
+            const statusText = document.getElementById('notif-status-text');
+            const diag = document.getElementById('notif-diagnostic');
+            if (!btn || !statusText) return;
+
+            const isCrossOriginFrame = (() => {
+                try {
+                    return window.self !== window.top && window.location.origin !== window.parent.location.origin;
+                } catch (e) {
+                    return true;
+                }
+            })();
+
+            if (!('Notification' in window)) {
+                statusText.textContent = 'Popup unsupported here; chime + tab flash active';
+                btn.classList.add('hidden');
+                if (diag) {
+                    diag.classList.remove('hidden');
+                    diag.textContent = 'Your browser does not support Web Notifications here. You will still hear the chime, see the banner, and see the tab title flash.';
+                }
+                return;
+            }
+
+            if (Notification.permission === 'granted') {
+                statusText.textContent = 'Permission: Granted';
+                btn.classList.add('hidden');
+                if (diag) {
+                    diag.classList.remove('hidden');
+                    diag.textContent = isCrossOriginFrame
+                        ? 'Tip: Because this preview runs inside an embedded frame, some browsers suppress OS popups from iframes even when "Allowed". The ringing chime, banner, and tab title flash will still trigger when time is up.'
+                        : 'Browser notifications are allowed. Make sure Do Not Disturb / Focus Assist is off on your device so popups appear over other windows.';
+                }
+            } else if (Notification.permission === 'denied') {
+                statusText.textContent = 'Permission: Blocked';
+                btn.classList.add('hidden');
+                if (diag) {
+                    diag.classList.remove('hidden');
+                    diag.textContent = 'Browser notifications are blocked for this site. Click the lock/site-settings icon in your browser address bar to reset Notifications, or rely on the chime + banner + tab flash.';
+                }
+            } else {
+                statusText.textContent = 'Tap Enable for OS popup + chime:';
+                btn.textContent = 'Enable Alerts';
+                btn.classList.remove('hidden');
+                btn.onclick = requestTimerNotificationPermission;
+                if (diag) diag.classList.add('hidden');
+            }
+        }
+
+        async function requestTimerNotificationPermission() {
+            if (!('Notification' in window)) {
+                showToast('Using sound chime + tab title alert!', '🔔');
+                return;
+            }
+            try {
+                const perm = await Notification.requestPermission();
+                updateNotificationStatusUI();
+                if (perm === 'granted') {
+                    showToast('OS notifications enabled! Also using chime + banner.', '🔔');
+                } else if (perm === 'denied') {
+                    showToast('Popups blocked in browser — chime + banner still work!', '🔔');
+                }
+            } catch (e) {
+                updateNotificationStatusUI();
+                showToast('Chime + banner + tab title alert active!', '🔔');
+            }
+        }
+
+        function playTimerChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!window._timerAudioCtx) {
+                    window._timerAudioCtx = new AudioCtx();
+                }
+                const ctx = window._timerAudioCtx;
+                if (ctx.state === 'suspended') {
+                    ctx.resume().catch(() => {});
+                }
+                const notes = [587.33, 783.99, 1046.5]; // D5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    const start = ctx.currentTime + idx * 0.16;
+                    gain.gain.setValueAtTime(0.001, start);
+                    gain.gain.exponentialRampToValueAtTime(0.22, start + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.48);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.5);
+                });
+            } catch (e) {
+                // ignore audio restrictions
+            }
+        }
+
+        function startTitleFlash(alertText) {
+            stopTitleFlash();
+            let toggle = false;
+            titleFlashInterval = setInterval(() => {
+                document.title = toggle ? `🔔 TIME UP! — ${baseDocumentTitle}` : `⏰ ${alertText}`;
+                toggle = !toggle;
+            }, 850);
+        }
+
+        function stopTitleFlash() {
+            if (titleFlashInterval) {
+                clearInterval(titleFlashInterval);
+                titleFlashInterval = null;
+            }
+            document.title = baseDocumentTitle;
+        }
+
+        function stopTimerRingAlert() {
+            if (chimeLoopInterval) {
+                clearInterval(chimeLoopInterval);
+                chimeLoopInterval = null;
+            }
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            } catch (e) {
+                // ignore
+            }
+            stopTitleFlash();
+            const banner = document.getElementById('timer-ring-alert');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function speakAlertMessage(message) {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(message);
+                    utter.rate = 1.0;
+                    utter.volume = 1.0;
+                    window.speechSynthesis.speak(utter);
+                }
+            } catch (e) {
+                // ignore speech synthesis issues
+            }
+        }
+
+        function triggerTimerRingAlert(message) {
+            playTimerChime();
+            speakAlertMessage(message);
+            if (chimeLoopInterval) clearInterval(chimeLoopInterval);
+            let chimesLeft = 4;
+            chimeLoopInterval = setInterval(() => {
+                chimesLeft--;
+                if (chimesLeft <= 0) {
+                    clearInterval(chimeLoopInterval);
+                    chimeLoopInterval = null;
+                    return;
+                }
+                playTimerChime();
+            }, 2200);
+
+            const banner = document.getElementById('timer-ring-alert');
+            const bannerMsg = document.getElementById('timer-ring-alert-msg');
+            if (banner && bannerMsg) {
+                bannerMsg.textContent = message;
+                banner.classList.remove('hidden');
+            }
+
+            startTitleFlash(message);
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    const n = new Notification('TimeSaver Hub Timer', {
+                        body: message,
+                        tag: 'timesaver-timer-ring',
+                        renotify: true,
+                        requireInteraction: true
+                    });
+                    n.onclick = () => {
+                        window.focus();
+                        stopTimerRingAlert();
+                        n.close();
+                    };
+                } catch (e) {
+                    // fallback handled by chime + banner + tab title flash
+                }
+            }
+        }
+
+        function setTimerMode(mode) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerEndTimestamp = null;
+            stopTimerRingAlert();
+            timerMode = mode;
+            timerSeconds = (mode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
+            syncTimerLabels();
+            document.getElementById('mode-focus').className = mode === 'focus'
+                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
+                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
+            document.getElementById('mode-break').className = mode === 'break'
+                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
+                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
+            document.getElementById('timer-start-btn').textContent = 'Start';
+            updateTimerUI();
+        }
+
+        function updateTimerUI() {
+            const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+            const s = String(timerSeconds % 60).padStart(2, '0');
+            const display = document.getElementById('timer-display');
+            if (display) display.textContent = `${m}:${s}`;
+            if (timerInterval) {
+                const modeTag = timerMode === 'focus' ? 'Focus' : 'Break';
+                document.title = `${m}:${s} (${modeTag}) — ${baseDocumentTitle}`;
+            } else if (!titleFlashInterval) {
+                document.title = baseDocumentTitle;
+            }
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-start-btn');
+            const status = document.getElementById('timer-status');
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                if (timerEndTimestamp) {
+                    timerSeconds = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
+                    timerEndTimestamp = null;
+                }
+                btn.textContent = 'Start';
+                status.textContent = 'Paused';
+                updateTimerUI();
+            } else {
+                stopTimerRingAlert();
+                // Unlock AudioContext on user click so sound plays reliably when timer finishes
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        if (!window._timerAudioCtx) window._timerAudioCtx = new AudioCtx();
+                        if (window._timerAudioCtx.state === 'suspended') window._timerAudioCtx.resume();
+                    }
+                } catch (e) {}
+
+                if ('Notification' in window && Notification.permission === 'default') {
+                    requestTimerNotificationPermission();
+                }
+                timerEndTimestamp = Date.now() + timerSeconds * 1000;
+                btn.textContent = 'Pause';
+                status.textContent = timerMode === 'focus' ? 'Focus mode active — stay off distractions!' : 'Recharge time — take a short break';
+                timerInterval = setInterval(() => {
+                    const remaining = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
+                    timerSeconds = remaining;
+                    updateTimerUI();
+
+                    if (remaining <= 0) {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        timerEndTimestamp = null;
+                        const finishedMode = timerMode;
+                        const msg = finishedMode === 'focus'
+                            ? `Focus sprint (${timerConfig.focusMins}m) complete — switched to ${timerConfig.breakMins}m break!`
+                            : `Break (${timerConfig.breakMins}m) finished — switched to ${timerConfig.focusMins}m focus!`;
+                        if (finishedMode === 'focus') {
+                            setTimerMode('break');
+                        } else {
+                            setTimerMode('focus');
+                        }
+                        const statusEl = document.getElementById('timer-status');
+                        if (statusEl) statusEl.textContent = msg;
+                        showToast(msg, '🎉');
+                        triggerTimerRingAlert(msg);
+                        updateTimerUI();
+                    }
+                }, 250);
+            }
+        }
+
+        function resetTimer() {
+            setTimerMode(timerMode);
+            document.getElementById('timer-status').textContent = 'Ready for a distraction-free sprint';
+        }
+
+        // --- Scratchpad ---
+        function handleScratchpadInput(e) {
+            localStorage.setItem(STORAGE_NOTES, e.target.value);
+            const savedBadge = document.getElementById('scratchpad-saved');
+            savedBadge.classList.remove('opacity-0');
+            clearTimeout(window._noteTimer);
+            window._noteTimer = setTimeout(() => savedBadge.classList.add('opacity-0'), 1200);
+        }
+
+        function clearScratchpad() {
+            const el = document.getElementById('scratchpad');
+            el.value = '';
+            localStorage.removeItem(STORAGE_NOTES);
+            showToast('Scratchpad cleared', '🧹');
+        }
+
+        // --- Interactive Drag-and-Drop Weekly Schedule ---
+        function formatTotalDuration(mins) {
+            if (mins === 0) return '0m';
+            if (mins < 60) return `${mins}m`;
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return m === 0 ? `${h}h` : `${h}h ${m}m`;
+        }
+
+        function formatHourLabel(hour24) {
+            const suffix = hour24 >= 12 ? 'PM' : 'AM';
+            const h12 = hour24 % 12 || 12;
+            return `${h12} ${suffix}`;
+        }
+
+        function parseTimeToMinutes(hhmm) {
+            if (!hhmm || !hhmm.includes(':')) return null;
+            const [h, m] = hhmm.split(':').map(n => parseInt(n, 10));
+            if (Number.isNaN(h) || Number.isNaN(m)) return null;
+            return h * 60 + m;
+        }
+
+        function getCurrentTaskInfo() {
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const todayShort = getTodayShortDay();
+
+            const todayUnfinished = tasks
+                .filter(t => !t.done && (t.weekday === todayShort || (!t.weekday && t.day === 'Today')))
+                .map(t => {
+                    const start = parseTimeToMinutes(t.time) ?? (START_HOUR * 60);
+                    const end = start + (Number(t.duration) || 15);
+                    return { ...t, _start: start, _end: end };
+                })
+                .sort((a, b) => a._start - b._start);
+
+            const activeNow = todayUnfinished.find(t => nowMins >= t._start && nowMins < t._end);
+            if (activeNow) {
+                return { state: 'active', task: activeNow, nowStr: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+            }
+
+            const upcoming = todayUnfinished.find(t => t._start > nowMins);
+            if (upcoming) {
+                return { state: 'upcoming', task: upcoming, nowStr: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+            }
+
+            return { state: 'free', task: null, nowStr: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+        }
+
+        function updateNowBanner() {
+            const clockBadge = document.getElementById('live-clock-badge');
+            const contextLabel = document.getElementById('now-context-label');
+            const whatToDoEl = document.getElementById('now-what-to-do');
+            const actionSlot = document.getElementById('now-action-slot');
+            if (!whatToDoEl) return;
+
+            const info = getCurrentTaskInfo();
+            if (clockBadge) clockBadge.textContent = info.nowStr;
+
+            if (info.state === 'active' && info.task) {
+                if (contextLabel) contextLabel.textContent = `Scheduled right now (${formatDisplayTime(info.task.time)})`;
+                whatToDoEl.textContent = `${info.task.title} (${info.task.duration}m • ${formatEnergyLabel(info.task.energy)})`;
+                if (actionSlot) {
+                    actionSlot.innerHTML = `
+                        <button onclick="toggleTask('${info.task.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
+                            Mark Done
+                        </button>
+                    `;
+                }
+            } else if (info.state === 'upcoming' && info.task) {
+                if (contextLabel) contextLabel.textContent = `Up next at ${formatDisplayTime(info.task.time)}`;
+                whatToDoEl.textContent = `${info.task.title} (${info.task.duration}m • ${formatEnergyLabel(info.task.energy)})`;
+                if (actionSlot) {
+                    actionSlot.innerHTML = `
+                        <button onclick="toggleTask('${info.task.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+                            Complete
+                        </button>
+                    `;
+                }
+            } else {
+                if (contextLabel) contextLabel.textContent = 'No scheduled task right now';
+                whatToDoEl.textContent = 'You have a free window—pick a quick win or tap "+ Tap to Add" above.';
+                if (actionSlot) {
+                    actionSlot.innerHTML = `
+                        <button onclick="addCustomizableQuickTask()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 text-xs font-semibold transition cursor-pointer">
+                            + Add Quick Task
+                        </button>
+                    `;
+                }
+            }
+        }
+
+        function computeDropTimeFromGrid(gridWrap, clientY) {
+            const rect = gridWrap.getBoundingClientRect();
+            const offsetY = Math.max(0, Math.min(clientY - rect.top, rect.height - 1));
+            const rawMinsFromStart = (offsetY / HOUR_HEIGHT) * 60;
+            const snappedMins = Math.round(rawMinsFromStart / 5) * 5;
+            const maxMins = END_HOUR * 60 + 55;
+            const totalMins = Math.max(START_HOUR * 60, Math.min(maxMins, START_HOUR * 60 + snappedMins));
+            const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+            const mm = String(totalMins % 60).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        function scrollToNowInWeek() {
+            const nowLine = document.getElementById('week-now-line');
+            if (nowLine) {
+                nowLine.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                showToast('Scrolled to current time', '📍');
+                return;
+            }
+            const todayShort = getTodayShortDay();
+            const todayCol = document.querySelector(`#week-board [data-col="${todayShort}"]`);
+            if (todayCol) {
+                todayCol.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                showToast(`Jumped to ${DAY_FULL_NAMES[todayShort]}`, '📅');
+            }
+        }
+
+        function renderWeekBoard() {
+            const board = document.getElementById('week-board');
+            if (!board) return;
+            const query = (document.getElementById('week-search')?.value || '').trim().toLowerCase();
+            const matchesQuery = t => !query || t.title.toLowerCase().includes(query);
+
+            const todayShort = getTodayShortDay();
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const startMins = START_HOUR * 60;
+            const totalHours = END_HOUR - START_HOUR + 1;
+            const timelineHeight = totalHours * HOUR_HEIGHT;
+
+            board.innerHTML = '';
+
+            // 1. Render Backlog Column (unscheduled tasks)
+            const backlogTasks = tasks
+                .filter(t => (t.weekday || 'Backlog') === 'Backlog' && matchesQuery(t))
+                .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+            const backlogMins = backlogTasks.reduce((s, t) => s + (Number(t.duration) || 0), 0);
+
+            const backlogCol = document.createElement('div');
+            backlogCol.dataset.col = 'Backlog';
+            backlogCol.className = 'flex flex-col rounded-xl p-2 border bg-slate-100/80 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700';
+            backlogCol.addEventListener('dragover', e => {
+                e.preventDefault();
+                backlogCol.classList.add('drag-over-col');
+            });
+            backlogCol.addEventListener('dragleave', () => backlogCol.classList.remove('drag-over-col'));
+            backlogCol.addEventListener('drop', e => {
+                e.preventDefault();
+                backlogCol.classList.remove('drag-over-col');
+                const id = draggedTaskId || e.dataTransfer.getData('text/plain');
+                if (id) moveTaskToColumn(id, 'Backlog', null, null);
+            });
+
+            backlogCol.innerHTML = `
+                <div class="flex items-center justify-between mb-1.5 px-1">
+                    <span class="text-xs font-bold">📥 Backlog</span>
+                    <span class="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        ${formatTotalDuration(backlogMins)}
+                    </span>
+                </div>
+            `;
+
+            const backlogList = document.createElement('div');
+            backlogList.className = 'flex flex-col gap-1.5 max-h-[420px] overflow-y-auto pr-0.5';
+            backlogTasks.forEach(task => backlogList.appendChild(createWeekTaskCard(task, 'Backlog')));
+            backlogCol.appendChild(backlogList);
+
+            const backlogForm = createQuickAddForm('Backlog', '+ Backlog...');
+            backlogCol.appendChild(backlogForm);
+            board.appendChild(backlogCol);
+
+            // 2. Render 7 Day Columns with Compact Vertical Time Going Downwards
+            WEEK_DAYS.forEach(dayKey => {
+                const dayTasks = tasks
+                    .filter(t => t.weekday === dayKey && matchesQuery(t))
+                    .sort((a, b) => (parseTimeToMinutes(a.time) ?? 9999) - (parseTimeToMinutes(b.time) ?? 9999));
+                const dayMins = dayTasks.reduce((s, t) => s + (Number(t.duration) || 0), 0);
+                const isToday = dayKey === todayShort;
+
+                const colEl = document.createElement('div');
+                colEl.dataset.col = dayKey;
+                colEl.className = `flex flex-col rounded-xl border overflow-hidden ${
+                    isToday
+                        ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-300 dark:border-indigo-500/40'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+                }`;
+                colEl.innerHTML = `
+                    <div class="flex items-center justify-between px-2 py-1.5 border-b border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center gap-1">
+                            <span class="text-xs font-bold ${isToday ? 'text-indigo-600 dark:text-indigo-400' : ''}">${dayKey}</span>
+                            ${isToday ? '<span class="text-[9px] font-semibold px-1 py-0.2 rounded bg-indigo-600 text-white">Now</span>' : ''}
+                        </div>
+                        <span class="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            ${formatTotalDuration(dayMins)}
+                        </span>
+                    </div>
+                `;
+
+                // Compact Vertical Time Grid Container
+                const gridWrap = document.createElement('div');
+                gridWrap.className = 'relative select-none';
+                gridWrap.style.height = `${timelineHeight}px`;
+
+                gridWrap.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    gridWrap.dataset.dropTime = computeDropTimeFromGrid(gridWrap, e.clientY);
+                });
+
+                gridWrap.addEventListener('drop', e => {
+                    e.preventDefault();
+                    const id = draggedTaskId || e.dataTransfer.getData('text/plain');
+                    const dropTime = computeDropTimeFromGrid(gridWrap, e.clientY);
+                    if (id) {
+                        moveTaskToColumn(id, dayKey, null, dropTime);
+                    }
+                });
+
+                // Compact Hour Rows (7 AM downwards to 10 PM)
+                for (let h = START_HOUR; h <= END_HOUR; h++) {
+                    const topPx = (h - START_HOUR) * HOUR_HEIGHT;
+                    const slotEl = document.createElement('div');
+                    slotEl.dataset.col = dayKey;
+                    slotEl.dataset.hour = h;
+                    slotEl.className = 'absolute left-0 right-0 border-t border-slate-100 dark:border-slate-800/80 flex items-start px-1.5 pt-0.5 transition-colors';
+                    slotEl.style.top = `${topPx}px`;
+                    slotEl.style.height = `${HOUR_HEIGHT}px`;
+
+                    const isCurrentHour = isToday && now.getHours() === h;
+                    slotEl.innerHTML = `
+                        <span class="w-11 text-xs font-semibold tabular-nums shrink-0 ${
+                            isCurrentHour ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-500 dark:text-slate-400'
+                        }">${formatHourLabel(h)}</span>
+                    `;
+
+                    slotEl.addEventListener('dragover', e => {
+                        e.preventDefault();
+                        slotEl.classList.add('time-slot-hover');
+                    });
+                    slotEl.addEventListener('dragleave', () => {
+                        slotEl.classList.remove('time-slot-hover');
+                    });
+                    slotEl.addEventListener('drop', e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        slotEl.classList.remove('time-slot-hover');
+                        const id = draggedTaskId || e.dataTransfer.getData('text/plain');
+                        if (id) {
+                            const dropTime = computeDropTimeFromGrid(gridWrap, e.clientY);
+                            moveTaskToColumn(id, dayKey, null, dropTime);
+                        }
+                    });
+
+                    gridWrap.appendChild(slotEl);
+                }
+
+                // Current Time Indicator Line on Today's Column
+                if (isToday && nowMins >= START_HOUR * 60 && nowMins <= (END_HOUR + 1) * 60) {
+                    const nowTop = ((nowMins - startMins) / 60) * HOUR_HEIGHT;
+                    const nowLine = document.createElement('div');
+                    nowLine.id = 'week-now-line';
+                    nowLine.className = 'now-line';
+                    nowLine.style.top = `${nowTop}px`;
+                    nowLine.innerHTML = `
+                        <span class="absolute right-1 -top-3.5 px-1 py-0.2 rounded bg-rose-500 text-white text-[8px] font-bold shadow">
+                            Now
+                        </span>
+                    `;
+                    gridWrap.appendChild(nowLine);
+                }
+
+                // Compact Positioned Task Blocks along the Vertical Timeline
+                dayTasks.forEach(task => {
+                    const taskStartMins = parseTimeToMinutes(task.time) ?? (9 * 60);
+                    const clampedStart = Math.max(START_HOUR * 60, Math.min(taskStartMins, END_HOUR * 60));
+                    const topPx = ((clampedStart - startMins) / 60) * HOUR_HEIGHT + 1;
+                    const durMins = Math.max(15, Number(task.duration) || 15);
+                    const heightPx = Math.max(30, (durMins / 60) * HOUR_HEIGHT - 2);
+                    const isHappeningNow = isToday && !task.done && nowMins >= taskStartMins && nowMins < (taskStartMins + durMins);
+
+                    const block = document.createElement('div');
+                    block.draggable = true;
+                    block.dataset.taskId = task.id;
+                    block.style.top = `${topPx}px`;
+                    block.style.minHeight = `${heightPx}px`;
+                    block.title = `${task.title} (${formatDisplayTime(task.time)}, ${task.duration}m)`;
+                    block.className = `task-enter absolute left-11 right-1 z-10 rounded-md px-1.5 py-1 border shadow-sm cursor-grab active:cursor-grabbing overflow-hidden transition ${
+                        task.done
+                            ? 'opacity-55 bg-slate-100 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'
+                            : isHappeningNow
+                                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-500 ring-1 ring-rose-500/30'
+                                : 'bg-indigo-50/95 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-500/40 hover:border-indigo-400'
+                    }`;
+
+                    block.addEventListener('dragstart', e => {
+                        draggedTaskId = task.id;
+                        e.dataTransfer.setData('text/plain', task.id);
+                        block.classList.add('dragging-card');
+                    });
+                    block.addEventListener('dragend', () => {
+                        draggedTaskId = null;
+                        block.classList.remove('dragging-card');
+                        document.querySelectorAll('.time-slot-hover').forEach(el => el.classList.remove('time-slot-hover'));
+                    });
+
+                    block.innerHTML = `
+                        <div class="flex items-start justify-between gap-1">
+                            <div class="flex items-start gap-1 min-w-0 flex-1">
+                                <input
+                                    type="checkbox"
+                                    ${task.done ? 'checked' : ''}
+                                    onchange="toggleTask('${task.id}')"
+                                    class="mt-0.5 w-3 h-3 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                                />
+                                <div class="min-w-0 flex-1 leading-tight">
+                                    <div class="text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums">
+                                        ${isHappeningNow ? '▶ ' : ''}${formatDisplayTime(task.time)}
+                                    </div>
+                                    <div class="text-[11px] font-bold break-words ${task.done ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}">
+                                        ${escapeHtml(task.title)}
+                                    </div>
+                                </div>
+                            </div>
+                            <button onclick="deleteTask('${task.id}')" title="Delete" class="text-slate-400 hover:text-rose-500 text-[10px] leading-none cursor-pointer shrink-0">✕</button>
+                        </div>
+                    `;
+
+                    gridWrap.appendChild(block);
+                });
+
+                colEl.appendChild(gridWrap);
+                colEl.appendChild(createQuickAddForm(dayKey, `+ ${dayKey}...`));
+                board.appendChild(colEl);
+            });
+
+            updateNowBanner();
+        }
+
+        function createWeekTaskCard(task, colKey) {
+            const card = document.createElement('div');
+            card.draggable = true;
+            card.dataset.taskId = task.id;
+            card.className = `task-enter rounded-xl p-2.5 border bg-white dark:bg-slate-950 shadow-sm cursor-grab active:cursor-grabbing transition ${
+                task.done
+                    ? 'opacity-60 border-slate-100 dark:border-slate-800'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400'
+            }`;
+
+            card.addEventListener('dragstart', e => {
+                draggedTaskId = task.id;
+                e.dataTransfer.setData('text/plain', task.id);
+                card.classList.add('dragging-card');
+            });
+            card.addEventListener('dragend', () => {
+                draggedTaskId = null;
+                card.classList.remove('dragging-card');
+                document.querySelectorAll('.drag-over-card, .drag-over-col').forEach(el => {
+                    el.classList.remove('drag-over-card', 'drag-over-col');
+                });
+            });
+            card.addEventListener('dragover', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                card.classList.add('drag-over-card');
+            });
+            card.addEventListener('dragleave', () => {
+                card.classList.remove('drag-over-card');
+            });
+            card.addEventListener('drop', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                card.classList.remove('drag-over-card');
+                const id = draggedTaskId || e.dataTransfer.getData('text/plain');
+                if (id && id !== task.id) moveTaskToColumn(id, colKey, task.id, null);
+            });
+
+            const energyBadge = task.energy === 'high'
+                ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">High</span>'
+                : task.energy === 'medium'
+                    ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Med</span>'
+                    : '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">Low</span>';
+
+            const moveOptions = BOARD_COLUMNS.map(c =>
+                `<option value="${c}" ${c === colKey ? 'selected' : ''}>${DAY_FULL_NAMES[c]}</option>`
+            ).join('');
+
+            card.innerHTML = `
+                <div class="flex items-start gap-2">
+                    <input
+                        type="checkbox"
+                        ${task.done ? 'checked' : ''}
+                        onchange="toggleTask('${task.id}')"
+                        class="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                    />
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-semibold leading-snug ${task.done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(task.title)}</div>
+                        <div class="flex flex-wrap items-center gap-1 mt-1.5">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${task.duration}m</span>
+                            ${energyBadge}
+                            ${task.repeatWeekly ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">🔁</span>' : ''}
+                        </div>
+                        <div class="flex items-center justify-between gap-1 mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/70">
+                            <select onchange="moveTaskToColumn('${task.id}', this.value, null, null)" title="Move to day" class="text-[10px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 text-slate-600 dark:text-slate-300 cursor-pointer focus:outline-none">
+                                ${moveOptions}
+                            </select>
+                            <button onclick="deleteTask('${task.id}')" title="Delete task" class="text-slate-400 hover:text-rose-500 p-0.5 cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        function createQuickAddForm(colKey, placeholderText) {
+            const quickForm = document.createElement('form');
+            quickForm.className = 'mt-1.5 flex items-center gap-1 px-1 pb-1';
+            quickForm.innerHTML = `
+                <input type="text" placeholder="${placeholderText}" class="w-full px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+                <button type="submit" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-indigo-600 hover:text-white dark:bg-slate-800 dark:hover:bg-indigo-600 text-[11px] font-bold transition cursor-pointer">+</button>
+            `;
+            quickForm.addEventListener('submit', e => {
+                e.preventDefault();
+                const inp = quickForm.querySelector('input');
+                const val = inp.value.trim();
+                if (!val) return;
+                const parsed = parseNaturalLanguage(val);
+                const todayShort = getTodayShortDay();
+                const defaultTime = colKey === 'Backlog' ? parsed.time : (parsed.time || '09:00');
+                tasks.push({
+                    id: 'w_' + Date.now() + Math.random().toString(36).slice(2, 6),
+                    title: parsed.title,
+                    time: defaultTime,
+                    duration: parsed.duration,
+                    energy: parsed.energy,
+                    day: colKey === todayShort ? 'Today' : colKey,
+                    weekday: colKey,
+                    order: tasks.filter(t => (t.weekday || 'Backlog') === colKey).length,
+                    done: false,
+                    repeatWeekly: !!parsed.repeatWeekly
+                });
+                saveTasks();
+                renderTasks();
+                renderWeekBoard();
+                showToast(`Added to ${DAY_FULL_NAMES[colKey]}`, '📅');
+            });
+            return quickForm;
+        }
+
+        function moveTaskToColumn(taskId, targetCol, beforeTaskId, newTime) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            const todayShort = getTodayShortDay();
+            task.weekday = targetCol;
+            task.day = targetCol === todayShort ? 'Today' : targetCol;
+            if (newTime) {
+                task.time = newTime;
+            }
+
+            const siblings = tasks
+                .filter(t => (t.weekday || 'Backlog') === targetCol && t.id !== taskId)
+                .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+            if (beforeTaskId) {
+                const idx = siblings.findIndex(t => t.id === beforeTaskId);
+                if (idx >= 0) siblings.splice(idx, 0, task);
+                else siblings.push(task);
+            } else {
+                siblings.push(task);
+            }
+
+            siblings.forEach((t, i) => { t.order = i; });
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            showToast(
+                newTime
+                    ? `Moved to ${DAY_FULL_NAMES[targetCol]} at ${formatDisplayTime(newTime)}`
+                    : `Moved to ${DAY_FULL_NAMES[targetCol]}`,
+                '📅'
+            );
+        }
+
+        function autoBalanceWeek() {
+            const unfinished = tasks.filter(t => !t.done);
+            if (unfinished.length === 0) {
+                showToast('No unfinished tasks to balance', '✨');
+                return;
+            }
+            const dayTotals = {};
+            WEEK_DAYS.forEach(d => dayTotals[d] = 0);
+
+            const sorted = [...unfinished].sort((a, b) => (b.duration || 15) - (a.duration || 15));
+            sorted.forEach(t => {
+                let lightestDay = WEEK_DAYS[0];
+                WEEK_DAYS.forEach(d => {
+                    if (dayTotals[d] < dayTotals[lightestDay]) lightestDay = d;
+                });
+                t.weekday = lightestDay;
+                if (!t.time) t.time = '09:00';
+                dayTotals[lightestDay] += (t.duration || 15);
+            });
+
+            WEEK_DAYS.forEach(d => {
+                tasks.filter(t => t.weekday === d).forEach((t, idx) => { t.order = idx; });
+            });
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            showToast('Week auto-balanced evenly across Mon–Sun!', '⚖️');
+        }
+
+        function rolloverOverdueToToday() {
+            const todayShort = getTodayShortDay();
+            let count = 0;
+            tasks.forEach(t => {
+                if (!t.done && (t.weekday === 'Backlog' || !t.weekday)) {
+                    t.weekday = todayShort;
+                    t.day = 'Today';
+                    if (!t.time) t.time = '09:00';
+                    count++;
+                }
+            });
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            showToast(count > 0 ? `Moved ${count} backlog task${count === 1 ? '' : 's'} to ${todayShort}` : 'Backlog is already empty!', '🚀');
+        }
+
+        // --- Routine Templates & Customizer ---
+        function updateRoutineCardLabels() {
+            ['morning', 'study', 'eod'].forEach(k => {
+                const countEl = document.getElementById(`routine-count-${k}`);
+                const len = (routines[k] || []).length;
+                if (countEl) countEl.textContent = `${len} task${len === 1 ? '' : 's'}`;
+            });
+        }
+
+        function loadRoutine(key) {
+            const list = routines[key];
+            if (!list || list.length === 0) return;
+            const todayShort = getTodayShortDay();
+            let addedCount = 0;
+
+            list.forEach((item, i) => {
+                const rec = item.recurrence || (item.repeatWeekly ? 'daily' : 'once');
+                const recDays = Array.isArray(item.recurrenceDays) ? item.recurrenceDays : [];
+                const created = createRecurringInstances({
+                    title: item.title,
+                    time: item.time || '09:00',
+                    duration: Number(item.duration) || 10,
+                    energy: item.energy || 'low',
+                    day: item.day || 'Today',
+                    done: false
+                }, todayShort, rec, recDays);
+                created.forEach((c, idx) => { c.order = (c.order || 0) + i + idx; });
+                tasks.push(...created);
+                addedCount += created.length;
+            });
+
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            const labels = { morning: 'Morning Reset', study: 'Study Sprint', eod: 'End-of-Day Wrap' };
+            showToast(`Loaded "${labels[key]}" (${addedCount} task${addedCount === 1 ? '' : 's'})!`, '📋');
+        }
+
+        function openRoutineCustomizer(key) {
+            editingRoutineKey = key;
+            draftRoutineSteps = JSON.parse(JSON.stringify(routines[key] || []));
+
+            ['morning', 'study', 'eod'].forEach(k => {
+                const tab = document.getElementById(`rtab-${k}`);
+                if (!tab) return;
+                tab.className = k === key
+                    ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
+                    : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
+            });
+
+            renderRoutineEditorRows();
+            document.getElementById('routine-modal').classList.remove('hidden');
+        }
+
+        function closeRoutineCustomizer() {
+            document.getElementById('routine-modal').classList.add('hidden');
+        }
+
+        function renderRoutineEditorRows() {
+            const container = document.getElementById('routine-editor-list');
+            if (!container) return;
+
+            if (draftRoutineSteps.length === 0) {
+                container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">No steps yet. Click "+ Add Step to Routine" below.</div>`;
+                return;
+            }
+
+            container.innerHTML = draftRoutineSteps.map((step, idx) => `
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col gap-2">
+                    <div class="flex items-center gap-2">
+                        <input
+                            type="text"
+                            value="${escapeHtml(step.title || '')}"
+                            oninput="draftRoutineSteps[${idx}].title = this.value"
+                            placeholder="Routine step title..."
+                            class="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
+                        />
+                        <button type="button" onclick="removeRoutineStepRow(${idx})" title="Remove step" class="px-2 py-1 text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg cursor-pointer">✕</button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <input
+                            type="time"
+                            value="${step.time || '09:00'}"
+                            onchange="draftRoutineSteps[${idx}].time = this.value"
+                            class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs tabular-nums"
+                        />
+                        <input
+                            type="number"
+                            min="1"
+                            max="240"
+                            value="${step.duration || 10}"
+                            onchange="draftRoutineSteps[${idx}].duration = parseInt(this.value, 10) || 10"
+                            class="w-16 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs tabular-nums"
+                        />
+                        <span class="text-[11px] text-slate-400">min</span>
+                        <select
+                            onchange="draftRoutineSteps[${idx}].energy = this.value"
+                            class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs cursor-pointer"
+                        >
+                            <option value="high" ${step.energy === 'high' ? 'selected' : ''}>High</option>
+                            <option value="medium" ${step.energy === 'medium' ? 'selected' : ''}>Medium</option>
+                            <option value="low" ${(!step.energy || step.energy === 'low') ? 'selected' : ''}>Low</option>
+                        </select>
+                        <select
+                            onchange="draftRoutineSteps[${idx}].recurrence = this.value; if (!draftRoutineSteps[${idx}].recurrenceDays || draftRoutineSteps[${idx}].recurrenceDays.length === 0) draftRoutineSteps[${idx}].recurrenceDays = ['Mon','Wed','Fri']; renderRoutineEditorRows();"
+                            class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs cursor-pointer"
+                        >
+                            <option value="once" ${(!step.recurrence || step.recurrence === 'once') && !step.repeatWeekly ? 'selected' : ''}>Once</option>
+                            <option value="daily" ${step.recurrence === 'daily' || step.repeatWeekly ? 'selected' : ''}>Every Day</option>
+                            <option value="custom" ${step.recurrence === 'custom' ? 'selected' : ''}>Specific Days</option>
+                        </select>
+                    </div>
+                    ${step.recurrence === 'custom' ? `
+                        <div class="flex flex-wrap items-center gap-1 pt-1">
+                            ${WEEK_DAYS.map(d => {
+                                const active = (step.recurrenceDays || []).includes(d);
+                                return `<button type="button" onclick="toggleRoutineStepDay(${idx}, '${d}')" class="px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${active ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${d}</button>`;
+                            }).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function toggleRoutineStepDay(stepIdx, day) {
+            const current = Array.isArray(draftRoutineSteps[stepIdx].recurrenceDays)
+                ? [...draftRoutineSteps[stepIdx].recurrenceDays]
+                : [];
+            if (current.includes(day)) {
+                draftRoutineSteps[stepIdx].recurrenceDays = current.filter(d => d !== day);
+            } else {
+                current.push(day);
+                draftRoutineSteps[stepIdx].recurrenceDays = WEEK_DAYS.filter(d => current.includes(d));
+            }
+            renderRoutineEditorRows();
+        }
+
+        function addRoutineStepRow() {
+            draftRoutineSteps.push({
+                title: 'New routine step',
+                time: '09:00',
+                duration: 10,
+                energy: 'medium',
+                day: 'Today',
+                recurrence: 'once',
+                recurrenceDays: [],
+                repeatWeekly: false
+            });
+            renderRoutineEditorRows();
+        }
+
+        function removeRoutineStepRow(idx) {
+            draftRoutineSteps.splice(idx, 1);
+            renderRoutineEditorRows();
+        }
+
+        function saveRoutineCustomizer() {
+            routines[editingRoutineKey] = draftRoutineSteps
+                .map(s => {
+                    const rec = s.recurrence || (s.repeatWeekly ? 'daily' : 'once');
+                    const days = rec === 'custom'
+                        ? (Array.isArray(s.recurrenceDays) && s.recurrenceDays.length > 0 ? s.recurrenceDays : [getTodayShortDay()])
+                        : (rec === 'daily' ? [...WEEK_DAYS] : []);
+                    return {
+                        title: (s.title || '').trim() || 'Untitled step',
+                        time: s.time || '09:00',
+                        duration: Math.max(1, Number(s.duration) || 10),
+                        energy: s.energy || 'low',
+                        day: 'Today',
+                        recurrence: rec,
+                        recurrenceDays: days,
+                        repeatWeekly: rec !== 'once'
+                    };
+                });
+
+            try {
+                localStorage.setItem(STORAGE_ROUTINES, JSON.stringify(routines));
+            } catch (e) {
+                showToast('Could not save custom routine', '⚠️');
+            }
+
+            updateRoutineCardLabels();
+            closeRoutineCustomizer();
+            showToast('Routine saved!', '💾');
+        }
+
+        // --- 2-Minute End-of-Day Rollover Modal ---
+        function openRolloverModal() {
+            const modal = document.getElementById('rollover-modal');
+            const summary = document.getElementById('rollover-summary');
+            if (!modal || !summary) return;
+
+            const doneCount = tasks.filter(t => t.done).length;
+            const leftoverTasks = tasks.filter(t => !t.done);
+            const weeklyCount = tasks.filter(t => t.repeatWeekly || (t.recurrence && t.recurrence !== 'once')).length;
+
+            summary.innerHTML = `
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-slate-600 dark:text-slate-300">Completed today:</span>
+                    <span class="font-bold text-emerald-600 dark:text-emerald-400">${doneCount}</span>
+                </div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-slate-600 dark:text-slate-300">Leftover tasks:</span>
+                    <span class="font-bold text-amber-600 dark:text-amber-400">${leftoverTasks.length}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-600 dark:text-slate-300">Recurring items:</span>
+                    <span class="font-bold text-indigo-600 dark:text-indigo-400">${weeklyCount}</span>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function closeRolloverModal() {
+            const modal = document.getElementById('rollover-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function rolloverToTomorrow() {
+            const todayShort = getTodayShortDay();
+            const tomorrowShort = WEEK_DAYS[(WEEK_DAYS.indexOf(todayShort) + 1) % 7];
+            const weeklyItems = tasks.filter(t => t.repeatWeekly || (t.recurrence && t.recurrence !== 'once'));
+
+            const nextTasks = tasks
+                .filter(t => !t.done)
+                .map(t => ({
+                    ...t,
+                    day: 'Tomorrow',
+                    weekday: tomorrowShort
+                }));
+
+            // Keep recurring items present across the week
+            weeklyItems.forEach((w, idx) => {
+                const alreadyIncluded = nextTasks.some(nt => nt.id === w.id);
+                if (!alreadyIncluded) {
+                    nextTasks.push({
+                        ...w,
+                        id: 'wk_' + Date.now() + '_' + idx,
+                        done: false,
+                        day: 'Today',
+                        weekday: w.weekday || todayShort
+                    });
+                }
+            });
+
+            tasks = nextTasks;
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            closeRolloverModal();
+            showToast(`Wrapped day & kept ${weeklyItems.length} recurring item${weeklyItems.length === 1 ? '' : 's'}`, '🌙');
+        }
+
+        function clearAllTasks() {
+            tasks = [];
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            closeRolloverModal();
+            showToast('All tasks cleared for a fresh start!', '✨');
+        }
+    </script>
+</body>
+</html>
