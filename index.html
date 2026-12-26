@@ -165,6 +165,7 @@
                     <span id="preview-duration" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800"></span>
                     <span id="preview-energy" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800"></span>
                     <span id="preview-repeat" class="hidden px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-semibold"></span>
+                    <span id="preview-repeat-until" class="hidden px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold"></span>
                 </div>
             </div>
         </section>
@@ -287,6 +288,7 @@
                     <div class="text-center py-3">
                         <div id="timer-display" class="text-5xl font-extrabold tracking-tight tabular-nums text-slate-800 dark:text-white">25:00</div>
                         <p id="timer-status" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ready for a distraction-free sprint</p>
+                        <p id="active-task-session-info" class="hidden text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 mt-1"></p>
                     </div>
                     <div class="flex items-center justify-center gap-2.5 mt-1">
                         <button id="timer-start-btn" onclick="toggleTimer()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">
@@ -530,6 +532,17 @@
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Duration (mins)</label>
+                        <input
+                            id="edit-task-duration"
+                            type="number"
+                            min="5"
+                            max="480"
+                            step="5"
+                            class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
+                        />
+                    </div>
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Energy Level</label>
                         <select
                             id="edit-task-energy"
@@ -540,18 +553,27 @@
                             <option value="low">🌿 Low Energy</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Through-Day Repeat (mins)</label>
-                        <input
-                            id="edit-task-repeat-every"
-                            type="number"
-                            min="0"
-                            max="720"
-                            step="5"
-                            placeholder="0 = off"
-                            class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
-                        />
-                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Through-Day Repeat (mins)</label>
+                    <input
+                        id="edit-task-repeat-every"
+                        type="number"
+                        min="0"
+                        max="720"
+                        step="5"
+                        placeholder="0 = off"
+                        class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
+                    />
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Repeat End Time (optional)</label>
+                    <input
+                        id="edit-task-repeat-until"
+                        type="time"
+                        class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
+                    />
                 </div>
 
                 <label class="flex items-center gap-2 pt-1 cursor-pointer select-none">
@@ -783,6 +805,9 @@
         let timerSeconds = 25 * 60;
         let timerInterval = null;
         let timerEndTimestamp = null;
+        let activeTaskSessionQueue = [];
+        let activeTaskSessionIndex = 0;
+        let activeTaskSessionTitle = '';
         let baseDocumentTitle = 'TimeSaver Hub';
         let titleFlashInterval = null;
         let chimeLoopInterval = null;
@@ -914,7 +939,8 @@
                 parts.push(`🔁 ${task.recurrenceDays.join(', ')}`);
             }
             if (Number(task.repeatEveryMins) > 0) {
-                parts.push(`⏱️ Every ${Number(task.repeatEveryMins)}m`);
+                const untilStr = task.repeatUntil ? ` until ${formatDisplayTime(task.repeatUntil)}` : '';
+                parts.push(`⏱️ Every ${Number(task.repeatEveryMins)}m${untilStr}`);
             }
             return parts.join(' • ');
         }
@@ -935,7 +961,10 @@
             }
 
             const startMins = parseTimeToMinutes(baseItem.time) ?? (9 * 60);
-            const endOfDayMins = END_HOUR * 60; // 10:00 PM cap for day-long occurrences
+            const parsedUntilMins = parseTimeToMinutes(baseItem.repeatUntil);
+            const endOfDayMins = parsedUntilMins !== null
+                ? Math.max(startMins, Math.min(23 * 60 + 55, parsedUntilMins))
+                : (END_HOUR * 60); // 10:00 PM default cap for day-long occurrences
             const occurrences = [];
             let curMins = startMins;
             let stepIdx = 0;
@@ -949,7 +978,8 @@
                     ...baseItem,
                     title: `${baseItem.title}${suffix}`,
                     time: slotTime,
-                    repeatEveryMins: intervalMins
+                    repeatEveryMins: intervalMins,
+                    repeatUntil: baseItem.repeatUntil || ''
                 };
                 const createdForSlot = createRecurringInstances(occProps, targetWeekday, recurrence, recurrenceDays);
                 occurrences.push(...createdForSlot);
@@ -1077,11 +1107,24 @@
         }
 
         // --- Natural Language Quick Capture ---
+        function parseTimeTokenToHHMM(hourRaw, minuteRaw, meridiemRaw) {
+            let hour = parseInt(hourRaw, 10);
+            const minute = minuteRaw ? parseInt(minuteRaw, 10) : 0;
+            const meridiem = meridiemRaw ? meridiemRaw.toLowerCase() : '';
+            const hasValidMinute = minute >= 0 && minute <= 59;
+            const hasValidHour = meridiem ? (hour >= 1 && hour <= 12) : (hour >= 0 && hour <= 23);
+            if (!hasValidHour || !hasValidMinute) return '';
+            if (meridiem === 'pm' && hour < 12) hour += 12;
+            if (meridiem === 'am' && hour === 12) hour = 0;
+            return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+        }
+
         function parseNaturalLanguage(input) {
             let text = input.trim();
             let day = 'Today';
             let targetWeekday = null;
             let time = '';
+            let repeatUntil = '';
             let duration = 15;
             let energy = 'medium';
             let repeatEveryMins = 0;
@@ -1108,6 +1151,22 @@
             } else if (/\b(throughout\s*(?:the\s*)?day|all\s*day|hourly|every\s*hour)\b/i.test(text)) {
                 repeatEveryMins = /\b(hourly|every\s*hour)\b/i.test(text) ? 60 : 120;
                 text = text.replace(/\b(throughout\s*(?:the\s*)?day|all\s*day|hourly|every\s*hour)\b/i, ' ').trim();
+            }
+
+            // 1b. Extract repeat stop/end time ("until 6pm", "till 18:30", "stop at 5pm", "ending at 8 pm")
+            const untilNamedMatch = text.match(/\b(?:until|till|to|stop\s*(?:at|by)?|end(?:ing)?\s*(?:at|by)?)\s+(noon|midnight)\b/i);
+            if (untilNamedMatch) {
+                repeatUntil = untilNamedMatch[1].toLowerCase() === 'noon' ? '12:00' : '00:00';
+                text = text.replace(untilNamedMatch[0], ' ').trim();
+            } else {
+                const untilTimeMatch = text.match(/\b(?:until|till|stop\s*(?:at|by)?|end(?:ing)?\s*(?:at|by)?)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
+                if (untilTimeMatch) {
+                    const parsedUntil = parseTimeTokenToHHMM(untilTimeMatch[1], untilTimeMatch[2], untilTimeMatch[3]);
+                    if (parsedUntil) {
+                        repeatUntil = parsedUntil;
+                        text = text.replace(untilTimeMatch[0], ' ').trim();
+                    }
+                }
             }
 
             // 2. Extract duration (e.g., "30m", "45 mins", "1h", "1.5 hours")
@@ -1141,17 +1200,9 @@
             } else {
                 const timeMatch = text.match(/\b(?:(?:at|from|@)\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
                 if (timeMatch) {
-                    let hour = parseInt(timeMatch[1], 10);
-                    const minute = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
-                    const meridiems = timeMatch[3] ? timeMatch[3].toLowerCase() : '';
-
-                    const hasValidMinute = minute >= 0 && minute <= 59;
-                    const hasValidHour = meridiems ? (hour >= 1 && hour <= 12) : (hour >= 0 && hour <= 23);
-
-                    if (hasValidHour && hasValidMinute) {
-                        if (meridiems === 'pm' && hour < 12) hour += 12;
-                        if (meridiems === 'am' && hour === 12) hour = 0;
-                        time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+                    const parsedTime = parseTimeTokenToHHMM(timeMatch[1], timeMatch[2], timeMatch[3]);
+                    if (parsedTime) {
+                        time = parsedTime;
                         text = text.replace(timeMatch[0], ' ').trim();
                     }
                 }
@@ -1216,7 +1267,8 @@
                 recurrence,
                 recurrenceDays,
                 repeatWeekly: recurrence !== 'once',
-                repeatEveryMins
+                repeatEveryMins,
+                repeatUntil
             };
         }
 
@@ -1250,6 +1302,15 @@
                     repeatEl.classList.remove('hidden');
                 } else {
                     repeatEl.classList.add('hidden');
+                }
+            }
+            const repeatUntilEl = document.getElementById('preview-repeat-until');
+            if (repeatUntilEl) {
+                if (parsed.repeatEveryMins > 0 && parsed.repeatUntil) {
+                    repeatUntilEl.textContent = `Stops at ${formatDisplayTime(parsed.repeatUntil)}`;
+                    repeatUntilEl.classList.remove('hidden');
+                } else {
+                    repeatUntilEl.classList.add('hidden');
                 }
             }
             preview.classList.remove('hidden');
@@ -1286,7 +1347,8 @@
                 energy: parsed.energy,
                 day: parsed.day,
                 done: false,
-                repeatEveryMins: parsed.repeatEveryMins
+                repeatEveryMins: parsed.repeatEveryMins,
+                repeatUntil: parsed.repeatUntil
             }, targetWeekday, parsed.recurrence, parsed.recurrenceDays);
 
             tasks.push(...newItems);
@@ -1301,7 +1363,8 @@
                 : parsed.recurrence === 'custom'
                     ? ` (${parsed.recurrenceDays.join(', ')})`
                     : ` (${parsed.day} at ${formatDisplayTime(parsed.time)})`;
-            const intervalNote = parsed.repeatEveryMins > 0 ? ` • every ${parsed.repeatEveryMins}m` : '';
+            const untilNote = parsed.repeatEveryMins > 0 && parsed.repeatUntil ? ` until ${formatDisplayTime(parsed.repeatUntil)}` : '';
+            const intervalNote = parsed.repeatEveryMins > 0 ? ` • every ${parsed.repeatEveryMins}m${untilNote}` : '';
             showToast(`Added "${parsed.title}"${recNote}${intervalNote}`, '✅');
         }
 
@@ -1342,12 +1405,17 @@
                 return;
             }
 
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+
             list.innerHTML = filtered.map(task => {
                 const energyBadge = task.energy === 'high'
                     ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">High</span>'
                     : task.energy === 'medium'
                         ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Medium</span>'
                         : '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">Low</span>';
+
+                const isWithinTaskTime = !task.done && isTaskHappeningNow(task, nowMins);
 
                 return `
                     <div class="task-enter flex items-center gap-3 p-3 rounded-xl border transition ${
@@ -1373,6 +1441,15 @@
                                 ${energyBadge}
                             </div>
                         </div>
+                        ${isWithinTaskTime ? `
+                            <button
+                                type="button"
+                                onclick="startTimerForTask('${task.id}')"
+                                class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
+                            >
+                                ▶ Start Timer
+                            </button>
+                        ` : ''}
                         <button onclick="deleteTask('${task.id}')" title="Delete task" class="text-slate-400 hover:text-rose-500 p-1 cursor-pointer shrink-0">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -1744,6 +1821,10 @@
             clearInterval(timerInterval);
             timerInterval = null;
             timerEndTimestamp = null;
+            activeTaskSessionQueue = [];
+            activeTaskSessionIndex = 0;
+            activeTaskSessionTitle = '';
+            updateActiveTaskSessionBanner();
             stopTimerRingAlert();
             timerMode = mode;
             timerSeconds = (mode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
@@ -1763,12 +1844,99 @@
             const s = String(timerSeconds % 60).padStart(2, '0');
             const display = document.getElementById('timer-display');
             if (display) display.textContent = `${m}:${s}`;
+            updateActiveTaskSessionBanner();
             if (timerInterval) {
                 const modeTag = timerMode === 'focus' ? 'Focus' : 'Break';
                 document.title = `${m}:${s} (${modeTag}) — ${baseDocumentTitle}`;
             } else if (!titleFlashInterval) {
                 document.title = baseDocumentTitle;
             }
+        }
+
+        function isTaskHappeningNow(task, nowMins) {
+            const start = parseTimeToMinutes(task.time);
+            if (start === null) return false;
+            const dur = Math.max(1, Number(task.duration) || 15);
+            return nowMins >= start && nowMins < (start + dur);
+        }
+
+        function buildSplitTaskPlan(totalMinutes) {
+            const clampedTotal = Math.max(1, parseInt(totalMinutes, 10) || 15);
+            if (clampedTotal <= 30) {
+                return [{ mode: 'focus', minutes: clampedTotal, label: `${clampedTotal}m focus` }];
+            }
+            const steps = [];
+            let remaining = clampedTotal;
+            while (remaining > 0) {
+                const blockMins = Math.min(30, remaining);
+                steps.push({ mode: 'focus', minutes: blockMins, label: `${blockMins}m focus` });
+                remaining -= blockMins;
+                if (remaining > 0) {
+                    steps.push({ mode: 'break', minutes: 5, label: '5m break' });
+                }
+            }
+            return steps;
+        }
+
+        function updateActiveTaskSessionBanner() {
+            const infoEl = document.getElementById('active-task-session-info');
+            if (!infoEl) return;
+            if (!activeTaskSessionQueue.length || !activeTaskSessionTitle) {
+                infoEl.classList.add('hidden');
+                infoEl.textContent = '';
+                return;
+            }
+            const planText = activeTaskSessionQueue.map((s, idx) =>
+                idx === activeTaskSessionIndex ? `[${s.label}]` : s.label
+            ).join(' → ');
+            infoEl.textContent = `Task: ${activeTaskSessionTitle} • ${planText}`;
+            infoEl.classList.remove('hidden');
+        }
+
+        function startTimerForTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            if (!isTaskHappeningNow(task, nowMins)) {
+                showToast('You can start a task timer during its scheduled time window', '⏰');
+                return;
+            }
+
+            switchView('today');
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerEndTimestamp = null;
+            stopTimerRingAlert();
+
+            activeTaskSessionTitle = task.title;
+            activeTaskSessionQueue = buildSplitTaskPlan(task.duration);
+            activeTaskSessionIndex = 0;
+
+            const currentStep = activeTaskSessionQueue[0];
+            timerMode = currentStep.mode;
+            timerSeconds = currentStep.minutes * 60;
+
+            document.getElementById('mode-focus').className = timerMode === 'focus'
+                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
+                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
+            document.getElementById('mode-break').className = timerMode === 'break'
+                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
+                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
+
+            updateTimerUI();
+            const statusEl = document.getElementById('timer-status');
+            if (statusEl) {
+                statusEl.textContent = `Working on "${task.title}" (${currentStep.label})`;
+            }
+
+            const btn = document.getElementById('timer-start-btn');
+            if (btn && !timerInterval) {
+                toggleTimer();
+            }
+
+            const planSummary = activeTaskSessionQueue.map(s => s.label).join(' → ');
+            showToast(`Started timer for "${task.title}" (${planSummary})`, '⏱️');
         }
 
         function toggleTimer() {
@@ -1800,7 +1968,9 @@
                 }
                 timerEndTimestamp = Date.now() + timerSeconds * 1000;
                 btn.textContent = 'Pause';
-                status.textContent = timerMode === 'focus' ? 'Focus mode active — stay off distractions!' : 'Recharge time — take a short break';
+                status.textContent = activeTaskSessionTitle
+                    ? `Working on "${activeTaskSessionTitle}" (${timerMode === 'focus' ? 'Focus' : '5m Break'})`
+                    : (timerMode === 'focus' ? 'Focus mode active — stay off distractions!' : 'Recharge time — take a short break');
                 timerInterval = setInterval(() => {
                     const remaining = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
                     timerSeconds = remaining;
@@ -1810,10 +1980,42 @@
                         clearInterval(timerInterval);
                         timerInterval = null;
                         timerEndTimestamp = null;
+
+                        if (activeTaskSessionQueue.length > 0 && activeTaskSessionIndex + 1 < activeTaskSessionQueue.length) {
+                            const completedStep = activeTaskSessionQueue[activeTaskSessionIndex];
+                            activeTaskSessionIndex += 1;
+                            const nextStep = activeTaskSessionQueue[activeTaskSessionIndex];
+                            timerMode = nextStep.mode;
+                            timerSeconds = nextStep.minutes * 60;
+                            document.getElementById('mode-focus').className = timerMode === 'focus'
+                                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
+                                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
+                            document.getElementById('mode-break').className = timerMode === 'break'
+                                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
+                                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
+
+                            const msg = `${completedStep.label} done for "${activeTaskSessionTitle}" — next: ${nextStep.label}!`;
+                            const statusEl = document.getElementById('timer-status');
+                            if (statusEl) statusEl.textContent = msg;
+                            showToast(msg, '⏱️');
+                            triggerTimerRingAlert(msg);
+                            updateTimerUI();
+                            toggleTimer();
+                            return;
+                        }
+
+                        const finishedTaskName = activeTaskSessionTitle;
+                        activeTaskSessionQueue = [];
+                        activeTaskSessionIndex = 0;
+                        activeTaskSessionTitle = '';
+                        updateActiveTaskSessionBanner();
+
                         const finishedMode = timerMode;
-                        const msg = finishedMode === 'focus'
-                            ? `Focus sprint (${timerConfig.focusMins}m) complete — switched to ${timerConfig.breakMins}m break!`
-                            : `Break (${timerConfig.breakMins}m) finished — switched to ${timerConfig.focusMins}m focus!`;
+                        const msg = finishedTaskName
+                            ? `Finished "${finishedTaskName}"! Ready for your next block.`
+                            : (finishedMode === 'focus'
+                                ? `Focus sprint (${timerConfig.focusMins}m) complete — switched to ${timerConfig.breakMins}m break!`
+                                : `Break (${timerConfig.breakMins}m) finished — switched to ${timerConfig.focusMins}m focus!`);
                         if (finishedMode === 'focus') {
                             setTimerMode('break');
                         } else {
@@ -1914,6 +2116,9 @@
                 whatToDoEl.textContent = `${info.task.title} (${info.task.duration}m • ${formatEnergyLabel(info.task.energy)})`;
                 if (actionSlot) {
                     actionSlot.innerHTML = `
+                        <button onclick="startTimerForTask('${info.task.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+                            ▶ Start Timer
+                        </button>
                         <button onclick="toggleTask('${info.task.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
                             Mark Done
                         </button>
@@ -2245,6 +2450,17 @@
                             </div>
                             <button onclick="deleteTask('${task.id}')" title="Delete" class="text-slate-400 hover:text-rose-500 text-[10px] leading-none cursor-pointer shrink-0">✕</button>
                         </div>
+                        ${isHappeningNow ? `
+                            <div class="mt-1">
+                                <button
+                                    type="button"
+                                    onclick="startTimerForTask('${task.id}')"
+                                    class="px-1.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[9px] font-bold transition cursor-pointer"
+                                >
+                                    ▶ Timer
+                                </button>
+                            </div>
+                        ` : ''}
                     `;
 
                     gridWrap.appendChild(block);
@@ -2476,6 +2692,8 @@
             document.getElementById('edit-task-energy').value = task.energy || 'medium';
             const repeatEveryEl = document.getElementById('edit-task-repeat-every');
             if (repeatEveryEl) repeatEveryEl.value = Number(task.repeatEveryMins) || 0;
+            const repeatUntilEl = document.getElementById('edit-task-repeat-until');
+            if (repeatUntilEl) repeatUntilEl.value = task.repeatUntil || '';
             document.getElementById('edit-task-done').checked = !!task.done;
 
             document.getElementById('edit-task-modal').classList.remove('hidden');
@@ -2500,6 +2718,8 @@
             const newEnergy = document.getElementById('edit-task-energy').value || 'medium';
             const repeatEveryEl = document.getElementById('edit-task-repeat-every');
             const newRepeatEvery = repeatEveryEl ? Math.max(0, parseInt(repeatEveryEl.value, 10) || 0) : (Number(task.repeatEveryMins) || 0);
+            const repeatUntilEl = document.getElementById('edit-task-repeat-until');
+            const newRepeatUntil = repeatUntilEl ? (repeatUntilEl.value || '') : (task.repeatUntil || '');
             const newDone = document.getElementById('edit-task-done').checked;
 
             const todayShort = getTodayShortDay();
@@ -2510,14 +2730,16 @@
             task.duration = newDuration;
             task.energy = newEnergy;
             task.repeatEveryMins = newRepeatEvery;
+            task.repeatUntil = newRepeatUntil;
             task.done = newDone;
 
             if (newRepeatEvery > 0 && newWeekday !== 'Backlog') {
                 const startMins = parseTimeToMinutes(newTime);
-                const endOfDayMins = END_HOUR * 60;
+                const parsedUntilMins = parseTimeToMinutes(newRepeatUntil);
+                const endOfDayMins = parsedUntilMins !== null
+                    ? Math.max(startMins ?? 0, Math.min(23 * 60 + 55, parsedUntilMins))
+                    : (END_HOUR * 60);
                 if (startMins !== null) {
-                    const existingIds = new Set(tasks.map(t => t.id));
-                    existingIds.delete(task.id);
                     const additions = [];
                     let cur = startMins + newRepeatEvery;
                     let idx = 2;
@@ -2529,6 +2751,7 @@
                             id: 'rep_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
                             title: `${task.title} (#${idx})`,
                             time: `${hh}:${mm}`,
+                            repeatUntil: newRepeatUntil,
                             done: false
                         });
                         cur += newRepeatEvery;
