@@ -1387,7 +1387,17 @@
             if (!list) return;
 
             const todayShort = getTodayShortDay();
-            const todayTasks = tasks.filter(t => (t.weekday || todayShort) === todayShort && t.day !== 'Tomorrow');
+            const todayTasks = tasks
+                .filter(t => (t.weekday || todayShort) === todayShort && t.day !== 'Tomorrow')
+                .sort((a, b) => {
+                    const aMins = parseTimeToMinutes(a.time);
+                    const bMins = parseTimeToMinutes(b.time);
+                    if (aMins === null && bMins === null) return (a.order ?? 0) - (b.order ?? 0);
+                    if (aMins === null) return 1;
+                    if (bMins === null) return -1;
+                    if (aMins !== bMins) return aMins - bMins;
+                    return (a.order ?? 0) - (b.order ?? 0);
+                });
 
             const filtered = todayTasks.filter(t => {
                 if (activeFilter === 'quick') return t.duration <= 5;
