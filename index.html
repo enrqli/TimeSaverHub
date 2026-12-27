@@ -105,16 +105,16 @@
                 <div>
                     <h1 class="text-xl sm:text-2xl font-bold tracking-tight">TimeSaver Hub</h1>
                     <p id="current-date" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">One-page smart workspace</p>
-                </div>
-            </div>
-
-            <!-- View Switcher: Today Hub / Weekly Schedule -->
+            <!-- View Switcher: Today Hub / Weekly Schedule / Monthly Calendar -->
             <div class="flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
                 <button id="tab-today" onclick="switchView('today')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm">
                     Today Hub
                 </button>
                 <button id="tab-week" onclick="switchView('week')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
                     Weekly Schedule
+                </button>
+                <button id="tab-calendar" onclick="switchView('calendar')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+                    Calendar
                 </button>
             </div>
 
@@ -477,126 +477,132 @@
                 </div>
             </div>
         </section>
+
+        <!-- VIEW 3: Full-Month Calendar & One-Time Event Scheduler -->
+        <section id="calendar-view" class="hidden">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                <!-- Calendar Header & Controls -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 id="cal-month-title" class="text-lg font-bold tracking-tight">Month Year</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Click any day to view or schedule a one-time event for that specific date.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="changeCalendarMonth(-1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
+                            ← Prev
+                        </button>
+                        <button type="button" onclick="jumpToCalendarToday()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 text-xs font-semibold transition cursor-pointer">
+                            Today
+                        </button>
+                        <button type="button" onclick="changeCalendarMonth(1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
+                            Next →
+                        </button>
+                        <button type="button" onclick="openEventModal()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                            + Add Event
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Weekday Column Headers -->
+                <div class="grid grid-cols-7 gap-1.5 mb-1.5 text-center text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    <div>Sun</div>
+                    <div>Mon</div>
+                    <div>Tue</div>
+                    <div>Wed</div>
+                    <div>Thu</div>
+                    <div>Fri</div>
+                    <div>Sat</div>
+                </div>
+
+                <!-- Full Month Grid -->
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1.5">
+                    <!-- Rendered dynamically by renderCalendar() -->
+                </div>
+
+                <!-- Selected Day One-Time Events Panel -->
+                <div id="calendar-selected-panel" class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 id="cal-selected-date-label" class="text-sm font-bold text-slate-800 dark:text-slate-100">Events</h3>
+                        <button type="button" onclick="openEventModal(selectedCalendarDateStr)" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 text-xs font-semibold transition cursor-pointer">
+                            + Schedule on this day
+                        </button>
+                    </div>
+                    <div id="cal-selected-events-list" class="flex flex-col gap-1.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 
-    <!-- Edit Task Modal -->
-    <div id="edit-task-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- One-Time Calendar Event Modal -->
+    <div id="event-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl">
             <div class="flex items-center justify-between gap-2 mb-3">
                 <div>
-                    <h3 class="text-lg font-bold">Edit Schedule Item</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Update details, move days, or change the time.</p>
+                    <h3 id="event-modal-title" class="text-lg font-bold">Schedule One-Time Event</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Runs once on the specific date you choose.</p>
                 </div>
-                <button type="button" onclick="closeEditTaskModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer">✕</button>
+                <button type="button" onclick="closeEventModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer">✕</button>
             </div>
 
-            <form id="edit-task-form" onsubmit="saveEditedTask(event)" class="space-y-3 text-xs">
-                <input type="hidden" id="edit-task-id" />
+            <form id="event-form" onsubmit="saveCalendarEvent(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="event-id" />
 
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Task Name</label>
+                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Event Title</label>
                     <input
-                        id="edit-task-title"
+                        id="event-title"
                         type="text"
                         required
+                        placeholder="e.g., Science exam, Dentist appointment"
                         class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                     />
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Day / Column</label>
-                        <select
-                            id="edit-task-weekday"
-                            class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer"
-                        >
-                            <option value="Backlog">Unscheduled (Backlog)</option>
-                            <option value="Mon">Monday</option>
-                            <option value="Tue">Tuesday</option>
-                            <option value="Wed">Wednesday</option>
-                            <option value="Thu">Thursday</option>
-                            <option value="Fri">Friday</option>
-                            <option value="Sat">Saturday</option>
-                            <option value="Sun">Sunday</option>
-                        </select>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Specific Date</label>
+                        <input
+                            id="event-date"
+                            type="date"
+                            required
+                            class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
+                        />
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Start Time</label>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Time</label>
                         <input
-                            id="edit-task-time"
+                            id="event-time"
                             type="time"
                             class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
                         />
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Duration (mins)</label>
-                        <input
-                            id="edit-task-duration"
-                            type="number"
-                            min="5"
-                            max="480"
-                            step="5"
-                            class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
-                        />
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Energy Level</label>
-                        <select
-                            id="edit-task-energy"
-                            class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer"
-                        >
-                            <option value="high">🔥 High Energy</option>
-                            <option value="medium">⚡ Medium Energy</option>
-                            <option value="low">🌿 Low Energy</option>
-                        </select>
-                    </div>
-                </div>
-
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Through-Day Repeat (mins)</label>
+                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Notes (optional)</label>
                     <input
-                        id="edit-task-repeat-every"
-                        type="number"
-                        min="0"
-                        max="720"
-                        step="5"
-                        placeholder="0 = off"
-                        class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
+                        id="event-notes"
+                        type="text"
+                        placeholder="Room number, link, or reminder..."
+                        class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                     />
                 </div>
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Repeat End Time (optional)</label>
-                    <input
-                        id="edit-task-repeat-until"
-                        type="time"
-                        class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
-                    />
-                </div>
-
-                <label class="flex items-center gap-2 pt-1 cursor-pointer select-none">
-                    <input
-                        id="edit-task-done"
-                        type="checkbox"
-                        class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
-                    />
-                    <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Mark as completed</span>
-                </label>
 
                 <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <button
                         type="button"
-                        onclick="deleteTaskFromEditModal()"
-                        class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300 text-xs font-semibold transition cursor-pointer"
+                        id="event-delete-btn"
+                        onclick="deleteCalendarEventFromModal()"
+                        class="hidden px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300 text-xs font-semibold transition cursor-pointer"
                     >
                         Delete
                     </button>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 ml-auto">
                         <button
                             type="button"
-                            onclick="closeEditTaskModal()"
+                            onclick="closeEventModal()"
                             class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold transition cursor-pointer"
                         >
                             Cancel
@@ -605,7 +611,7 @@
                             type="submit"
                             class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer"
                         >
-                            Save Changes
+                            Save Event
                         </button>
                     </div>
                 </div>
@@ -676,6 +682,7 @@
     <script>
         // --- State & Storage Keys ---
         const STORAGE_TASKS = 'timesaver_hub_tasks_v1';
+        const STORAGE_EVENTS = 'timesaver_hub_events_v1';
         const STORAGE_NOTES = 'timesaver_hub_notes_v1';
         const STORAGE_THEME = 'timesaver_hub_theme_v1';
         const STORAGE_ROUTINES = 'timesaver_hub_routines_v1';
@@ -793,6 +800,9 @@
         let editingRoutineKey = 'morning';
         let draftRoutineSteps = [];
         let tasks = [];
+        let calendarEvents = [];
+        let calendarCursor = new Date();
+        let selectedCalendarDateStr = '';
         let activeFilter = 'all';
         let activeView = 'today';
         let draggedTaskId = null;
@@ -880,22 +890,23 @@
                 tasks = [...starterTasks];
             }
 
-            // Load scratchpad
-            const savedNotes = readStorage(STORAGE_NOTES) || '';
-            const scratchpad = document.getElementById('scratchpad');
-            if (scratchpad) {
-                scratchpad.value = savedNotes;
-                scratchpad.addEventListener('input', handleScratchpadInput);
+            // Load one-time calendar events
+            try {
+                const storedEvents = readStorage(STORAGE_EVENTS);
+                calendarEvents = storedEvents ? JSON.parse(storedEvents) : [];
+                if (!Array.isArray(calendarEvents)) calendarEvents = [];
+            } catch (e) {
+                calendarEvents = [];
             }
-
-            // Capture input live preview & submit
-            const captureInput = document.getElementById('capture-input');
-            if (captureInput) captureInput.addEventListener('input', updateParsePreview);
+            const todayNow = new Date();
+            calendarCursor = new Date(todayNow.getFullYear(), todayNow.getMonth(), 1);
+            selectedCalendarDateStr = toISODateKey(todayNow);
             const quickForm = document.getElementById('quick-capture-form');
             if (quickForm) quickForm.addEventListener('submit', handleQuickAdd);
 
             renderTasks();
             renderWeekBoard();
+            renderCalendar();
             updateTimerUI();
 
             // Keep current-time indicator & "what to do right now" updated every 30s
@@ -1084,24 +1095,33 @@
             activeView = view;
             const todayView = document.getElementById('today-view');
             const weekView = document.getElementById('week-view');
+            const calView = document.getElementById('calendar-view');
             const tabToday = document.getElementById('tab-today');
             const tabWeek = document.getElementById('tab-week');
+            const tabCal = document.getElementById('tab-calendar');
 
             const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
             const inactiveCls = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
 
+            todayView.classList.add('hidden');
+            weekView.classList.add('hidden');
+            if (calView) calView.classList.add('hidden');
+            tabToday.className = inactiveCls;
+            tabWeek.className = inactiveCls;
+            if (tabCal) tabCal.className = inactiveCls;
+
             if (view === 'week') {
-                todayView.classList.add('hidden');
                 weekView.classList.remove('hidden');
                 tabWeek.className = activeCls;
-                tabToday.className = inactiveCls;
                 renderWeekBoard();
                 updateNowBanner();
+            } else if (view === 'calendar') {
+                if (calView) calView.classList.remove('hidden');
+                if (tabCal) tabCal.className = activeCls;
+                renderCalendar();
             } else {
-                weekView.classList.add('hidden');
                 todayView.classList.remove('hidden');
                 tabToday.className = activeCls;
-                tabWeek.className = inactiveCls;
                 renderTasks();
             }
         }
@@ -3046,6 +3066,249 @@
             renderWeekBoard();
             closeRolloverModal();
             showToast('All tasks cleared for a fresh start!', '✨');
+        }
+
+        // --- Full-Month Calendar & One-Time Events ---
+        function toISODateKey(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function saveCalendarEvents() {
+            try {
+                writeStorage(STORAGE_EVENTS, JSON.stringify(calendarEvents));
+            } catch (e) {
+                showToast('Could not save calendar events', '⚠️');
+            }
+        }
+
+        function changeCalendarMonth(delta) {
+            calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + delta, 1);
+            renderCalendar();
+        }
+
+        function jumpToCalendarToday() {
+            const now = new Date();
+            calendarCursor = new Date(now.getFullYear(), now.getMonth(), 1);
+            selectedCalendarDateStr = toISODateKey(now);
+            renderCalendar();
+        }
+
+        function selectCalendarDate(dateStr) {
+            selectedCalendarDateStr = dateStr;
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const titleEl = document.getElementById('cal-month-title');
+            if (!grid || !titleEl) return;
+
+            const year = calendarCursor.getFullYear();
+            const month = calendarCursor.getMonth();
+            titleEl.textContent = calendarCursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+            const firstDayOfMonth = new Date(year, month, 1);
+            const startWeekday = firstDayOfMonth.getDay(); // 0=Sun..6=Sat
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const prevMonthDays = new Date(year, month, 0).getDate();
+            const todayKey = toISODateKey(new Date());
+
+            const cells = [];
+            for (let i = startWeekday - 1; i >= 0; i--) {
+                const d = prevMonthDays - i;
+                const dateObj = new Date(year, month - 1, d);
+                cells.push({ dateObj, inMonth: false });
+            }
+            for (let d = 1; d <= daysInMonth; d++) {
+                cells.push({ dateObj: new Date(year, month, d), inMonth: true });
+            }
+            while (cells.length % 7 !== 0) {
+                const nextDayNum = cells.length - (startWeekday + daysInMonth) + 1;
+                cells.push({ dateObj: new Date(year, month + 1, nextDayNum), inMonth: false });
+            }
+
+            grid.innerHTML = cells.map(({ dateObj, inMonth }) => {
+                const key = toISODateKey(dateObj);
+                const isToday = key === todayKey;
+                const isSelected = key === selectedCalendarDateStr;
+                const dayEvents = calendarEvents
+                    .filter(ev => ev.date === key)
+                    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+                const eventPills = dayEvents.slice(0, 2).map(ev => `
+                    <div
+                        onclick="event.stopPropagation(); openEventModal('${key}', '${ev.id}')"
+                        class="truncate px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-500/30 cursor-pointer"
+                        title="${escapeHtml(ev.title)}${ev.time ? ' • ' + formatDisplayTime(ev.time) : ''}"
+                    >
+                        ${ev.time ? `${formatDisplayTime(ev.time)} ` : ''}${escapeHtml(ev.title)}
+                    </div>
+                `).join('');
+
+                const extraCount = dayEvents.length > 2
+                    ? `<div class="text-[9px] font-semibold text-slate-400 px-1">+${dayEvents.length - 2} more</div>`
+                    : '';
+
+                return `
+                    <button
+                        type="button"
+                        onclick="selectCalendarDate('${key}')"
+                        class="min-h-[78px] sm:min-h-[92px] p-1.5 rounded-xl border text-left flex flex-col gap-1 transition cursor-pointer ${
+                            isSelected
+                                ? 'border-indigo-500 ring-2 ring-indigo-500/25 bg-indigo-50/40 dark:bg-indigo-950/30'
+                                : inMonth
+                                    ? 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 hover:border-indigo-300'
+                                    : 'border-slate-100 dark:border-slate-800/50 bg-slate-50/20 dark:bg-slate-950/20 opacity-50'
+                        }"
+                    >
+                        <div class="flex items-center justify-between">
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold tabular-nums ${
+                                isToday
+                                    ? 'bg-indigo-600 text-white'
+                                    : inMonth
+                                        ? 'text-slate-800 dark:text-slate-100'
+                                        : 'text-slate-400'
+                            }">${dateObj.getDate()}</span>
+                            ${dayEvents.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>` : ''}
+                        </div>
+                        <div class="flex flex-col gap-0.5 w-full overflow-hidden">
+                            ${eventPills}
+                            ${extraCount}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            renderSelectedCalendarDayEvents();
+        }
+
+        function renderSelectedCalendarDayEvents() {
+            const labelEl = document.getElementById('cal-selected-date-label');
+            const listEl = document.getElementById('cal-selected-events-list');
+            if (!labelEl || !listEl) return;
+
+            const parts = (selectedCalendarDateStr || toISODateKey(new Date())).split('-').map(Number);
+            const displayDate = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+            labelEl.textContent = `Events for ${displayDate.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}`;
+
+            const dayEvents = calendarEvents
+                .filter(ev => ev.date === selectedCalendarDateStr)
+                .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+            if (dayEvents.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-slate-400 py-2">No one-time events scheduled for this day yet.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = dayEvents.map(ev => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(ev.title)}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                            ${ev.time ? `<span class="font-semibold text-indigo-600 dark:text-indigo-400">${formatDisplayTime(ev.time)}</span>` : 'All day'}
+                            ${ev.notes ? ` • ${escapeHtml(ev.notes)}` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="openEventModal('${ev.date}', '${ev.id}')" class="px-2 py-1 rounded-lg bg-slate-200/70 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold cursor-pointer">Edit</button>
+                        <button type="button" onclick="deleteCalendarEvent('${ev.id}')" class="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-[11px] font-semibold cursor-pointer">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openEventModal(dateStr = '', eventId = '') {
+            const modal = document.getElementById('event-modal');
+            const titleEl = document.getElementById('event-modal-title');
+            const idInput = document.getElementById('event-id');
+            const nameInput = document.getElementById('event-title');
+            const dateInput = document.getElementById('event-date');
+            const timeInput = document.getElementById('event-time');
+            const notesInput = document.getElementById('event-notes');
+            const deleteBtn = document.getElementById('event-delete-btn');
+            if (!modal) return;
+
+            if (eventId) {
+                const existing = calendarEvents.find(ev => ev.id === eventId);
+                if (!existing) return;
+                titleEl.textContent = 'Edit One-Time Event';
+                idInput.value = existing.id;
+                nameInput.value = existing.title || '';
+                dateInput.value = existing.date || selectedCalendarDateStr;
+                timeInput.value = existing.time || '';
+                notesInput.value = existing.notes || '';
+                deleteBtn.classList.remove('hidden');
+            } else {
+                titleEl.textContent = 'Schedule One-Time Event';
+                idInput.value = '';
+                nameInput.value = '';
+                dateInput.value = dateStr || selectedCalendarDateStr || toISODateKey(new Date());
+                timeInput.value = '';
+                notesInput.value = '';
+                deleteBtn.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            nameInput.focus();
+        }
+
+        function closeEventModal() {
+            const modal = document.getElementById('event-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function saveCalendarEvent(e) {
+            e.preventDefault();
+            const id = document.getElementById('event-id').value;
+            const title = document.getElementById('event-title').value.trim();
+            const date = document.getElementById('event-date').value;
+            const time = document.getElementById('event-time').value;
+            const notes = document.getElementById('event-notes').value.trim();
+            if (!title || !date) return;
+
+            if (id) {
+                const existing = calendarEvents.find(ev => ev.id === id);
+                if (existing) {
+                    existing.title = title;
+                    existing.date = date;
+                    existing.time = time;
+                    existing.notes = notes;
+                }
+                showToast(`Updated event "${title}"`, '📅');
+            } else {
+                calendarEvents.push({
+                    id: 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    title,
+                    date,
+                    time,
+                    notes
+                });
+                showToast(`Scheduled "${title}" on ${date}`, '📅');
+            }
+
+            selectedCalendarDateStr = date;
+            const [yy, mm] = date.split('-').map(Number);
+            if (yy && mm) calendarCursor = new Date(yy, mm - 1, 1);
+
+            saveCalendarEvents();
+            closeEventModal();
+            renderCalendar();
+        }
+
+        function deleteCalendarEvent(eventId) {
+            calendarEvents = calendarEvents.filter(ev => ev.id !== eventId);
+            saveCalendarEvents();
+            renderCalendar();
+            showToast('Event removed', '🗑️');
+        }
+
+        function deleteCalendarEventFromModal() {
+            const id = document.getElementById('event-id').value;
+            closeEventModal();
+            if (id) deleteCalendarEvent(id);
         }
     </script>
 </body>
