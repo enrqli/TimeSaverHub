@@ -303,237 +303,156 @@
 
                 <!-- One-Tap Routine Templates -->
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-                    <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center justify-between gap-2 mb-3">
                         <h2 class="text-base font-bold">One-Tap Routines</h2>
-                        <button onclick="openRoutineCustomizer('morning')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
-                            ⚙️ Customize
-                        </button>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
-                            <button onclick="loadRoutine('morning')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer">
-                                <div class="text-lg mb-0.5">☀️</div>
-                                <div id="routine-label-morning" class="text-xs font-bold">Morning Reset</div>
-                                <div id="routine-count-morning" class="text-[11px] text-slate-400">3 tasks</div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="openNewRoutineModal()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+                                + New
                             </button>
-                            <button onclick="openRoutineCustomizer('morning')" class="self-start text-[10px] font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
-                                Edit steps
-                            </button>
-                        </div>
-                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
-                            <button onclick="loadRoutine('study')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer">
-                                <div class="text-lg mb-0.5">📚</div>
-                                <div id="routine-label-study" class="text-xs font-bold">Study Sprint</div>
-                                <div id="routine-count-study" class="text-[11px] text-slate-400">3 tasks</div>
-                            </button>
-                            <button onclick="openRoutineCustomizer('study')" class="self-start text-[10px] font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
-                                Edit steps
-                            </button>
-                        </div>
-                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
-                            <button onclick="loadRoutine('eod')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer">
-                                <div class="text-lg mb-0.5">🌙</div>
-                                <div id="routine-label-eod" class="text-xs font-bold">EOD Wrap</div>
-                                <div id="routine-count-eod" class="text-[11px] text-slate-400">2 tasks</div>
-                            </button>
-                            <button onclick="openRoutineCustomizer('eod')" class="self-start text-[10px] font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
-                                Edit steps
+                            <button type="button" onclick="openRoutineCustomizer(Object.keys(routines)[0] || 'morning')" class="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
+                                ⚙️ Customize
                             </button>
                         </div>
                     </div>
-                </div>
-
-                <!-- Quick Scratchpad / Brain-Dump Box -->
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex-1 flex flex-col">
-                    <div class="flex items-center justify-between mb-3">
-                        <h2 class="text-base font-bold">Quick Scratchpad</h2>
-                        <span id="scratchpad-saved" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium opacity-0 transition-opacity">Saved</span>
-                    </div>
-                    <textarea
-                        id="scratchpad"
-                        rows="8"
-                        placeholder="Brain-dump ideas, links, or quick reminders here. Auto-saves instantly..."
-                        class="w-full flex-1 resize-none rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition placeholder:text-slate-400"
-                    ></textarea>
-                    <div class="flex items-center justify-between mt-2.5">
-                        <span class="text-[11px] text-slate-400">Stored locally in your browser</span>
-                        <button onclick="clearScratchpad()" class="text-xs font-medium text-slate-400 hover:text-rose-500 transition cursor-pointer">
-                            Clear notes
-                        </button>
+                    <div id="routines-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <!-- Rendered dynamically -->
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- VIEW 2: Interactive Drag-and-Drop Weekly Schedule -->
-        <section id="week-view" class="hidden">
-            <!-- Weekly Toolbar -->
-            <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3">
+        <!-- VIEW 2: Weekly Schedule Board -->
+        <section id="week-view" class="hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-lg font-bold">Weekly Time-Block Schedule</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Compact vertical view (7 AM – 10 PM). Drag tasks across days or timeslots to rearrange.</p>
+                    <h2 class="text-base font-bold">Weekly Schedule</h2>
+                    <p id="now-what-to-do" class="text-xs text-slate-500 dark:text-slate-400">Checking your live schedule...</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="live-clock-badge" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 text-xs font-bold tabular-nums">--:--</span>
                     <input
                         id="week-search"
                         type="text"
                         oninput="renderWeekBoard()"
-                        placeholder="Filter tasks..."
-                        class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs w-36 sm:w-44 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                        placeholder="Search tasks..."
+                        class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                     />
-                    <button onclick="scrollToNowInWeek()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 dark:text-rose-300 text-xs font-semibold transition cursor-pointer">
-                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                        Jump to Now
-                    </button>
-                    <button onclick="autoBalanceWeek()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 text-xs font-semibold transition cursor-pointer">
-                        Auto-Balance
-                    </button>
-                    <button onclick="rolloverOverdueToToday()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 text-xs font-semibold transition cursor-pointer">
-                        Rollover Backlog
-                    </button>
                 </div>
             </div>
-
-            <!-- Customizable Quick Tap Task Bar -->
-            <div class="mb-3 p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
-                    <input
-                        id="quick-tap-title"
-                        type="text"
-                        value="Review notes"
-                        placeholder="Quick task item..."
-                        class="lg:col-span-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-                    />
-                    <select id="quick-tap-day" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
-                        <option value="Today">Today</option>
-                        <option value="Tomorrow">Tomorrow</option>
-                        <option value="Mon">Monday</option>
-                        <option value="Tue">Tuesday</option>
-                        <option value="Wed">Wednesday</option>
-                        <option value="Thu">Thursday</option>
-                        <option value="Fri">Friday</option>
-                        <option value="Sat">Saturday</option>
-                        <option value="Sun">Sunday</option>
-                    </select>
-                    <input
-                        id="quick-tap-time"
-                        type="time"
-                        value="14:00"
-                        class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
-                    />
-                    <select id="quick-tap-energy" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
-                        <option value="high">🔥 High Energy</option>
-                        <option value="medium" selected>⚡ Medium Energy</option>
-                        <option value="low">🌿 Low Energy</option>
-                    </select>
-                    <select id="quick-tap-recurrence" onchange="toggleQuickTapDays()" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
-                        <option value="once">Once</option>
-                        <option value="daily">Every Day</option>
-                        <option value="custom">Specific Days</option>
-                    </select>
-                    <button
-                        type="button"
-                        onclick="addCustomizableQuickTask()"
-                        class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer"
-                    >
-                        + Tap to Add
-                    </button>
-                </div>
-                <div id="quick-tap-days-row" class="hidden flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">Days:</span>
-                    <button type="button" data-qday="Mon" onclick="toggleQuickTapDay('Mon')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Mon</button>
-                    <button type="button" data-qday="Tue" onclick="toggleQuickTapDay('Tue')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Tue</button>
-                    <button type="button" data-qday="Wed" onclick="toggleQuickTapDay('Wed')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Wed</button>
-                    <button type="button" data-qday="Thu" onclick="toggleQuickTapDay('Thu')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Thu</button>
-                    <button type="button" data-qday="Fri" onclick="toggleQuickTapDay('Fri')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Fri</button>
-                    <button type="button" data-qday="Sat" onclick="toggleQuickTapDay('Sat')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Sat</button>
-                    <button type="button" data-qday="Sun" onclick="toggleQuickTapDay('Sun')" class="qday-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Sun</button>
-                </div>
-            </div>
-
-            <!-- Live "What to do right now" Banner -->
-            <div id="now-banner" class="mb-3 px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/30 shadow-sm flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold text-xs shrink-0">
-                        NOW
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                            <span id="live-clock-badge" class="font-bold text-rose-600 dark:text-rose-400 tabular-nums">--:--</span>
-                            <span>•</span>
-                            <span id="now-context-label">Current schedule focus</span>
-                        </div>
-                        <div id="now-what-to-do" class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
-                            Checking what to do right now...
-                        </div>
-                    </div>
-                </div>
-                <div id="now-action-slot" class="flex items-center gap-2 shrink-0"></div>
-            </div>
-
-            <!-- Compact Multi-Column Board: All Columns Visible Together on Desktop -->
-            <div class="overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
-                <div id="week-board" class="grid grid-flow-col auto-cols-[210px] sm:auto-cols-[195px] xl:grid-cols-8 xl:auto-cols-auto gap-2 min-w-max xl:min-w-0 items-start">
-                    <!-- Rendered dynamically by renderWeekBoard() -->
-                </div>
+            <div id="week-board" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-3">
+                <!-- Rendered dynamically -->
             </div>
         </section>
 
-        <!-- VIEW 3: Full-Month Calendar & One-Time Event Scheduler -->
-        <section id="calendar-view" class="hidden">
+        <!-- VIEW 3: Monthly Calendar -->
+        <section id="calendar-view" class="hidden space-y-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-                <!-- Calendar Header & Controls -->
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <div>
-                        <h2 id="cal-month-title" class="text-lg font-bold tracking-tight">Month Year</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Click any day to view or schedule a one-time event for that specific date.</p>
+                    <div class="flex items-center gap-2">
+                        <h2 id="cal-month-title" class="text-base sm:text-lg font-bold">Calendar</h2>
+                        <button type="button" onclick="changeCalendarMonth(-1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer">Prev</button>
+                        <button type="button" onclick="jumpToCalendarToday()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 text-xs font-semibold cursor-pointer">Today</button>
+                        <button type="button" onclick="changeCalendarMonth(1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer">Next</button>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="changeCalendarMonth(-1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
-                            ← Prev
-                        </button>
-                        <button type="button" onclick="jumpToCalendarToday()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 text-xs font-semibold transition cursor-pointer">
-                            Today
-                        </button>
-                        <button type="button" onclick="changeCalendarMonth(1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
-                            Next →
-                        </button>
-                        <button type="button" onclick="openEventModal()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
-                            + Add Event
-                        </button>
-                    </div>
+                    <button type="button" onclick="openEventModal(selectedCalendarDateStr)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                        + One-Time Event
+                    </button>
                 </div>
 
-                <!-- Weekday Column Headers -->
-                <div class="grid grid-cols-7 gap-1.5 mb-1.5 text-center text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    <div>Sun</div>
-                    <div>Mon</div>
-                    <div>Tue</div>
-                    <div>Wed</div>
-                    <div>Thu</div>
-                    <div>Fri</div>
-                    <div>Sat</div>
+                <!-- Weekday Headers -->
+                <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
+                    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
                 </div>
 
-                <!-- Full Month Grid -->
+                <!-- Calendar Grid -->
                 <div id="calendar-grid" class="grid grid-cols-7 gap-1.5">
-                    <!-- Rendered dynamically by renderCalendar() -->
+                    <!-- Rendered dynamically -->
                 </div>
+            </div>
 
-                <!-- Selected Day One-Time Events Panel -->
-                <div id="calendar-selected-panel" class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 id="cal-selected-date-label" class="text-sm font-bold text-slate-800 dark:text-slate-100">Events</h3>
-                        <button type="button" onclick="openEventModal(selectedCalendarDateStr)" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 text-xs font-semibold transition cursor-pointer">
-                            + Schedule on this day
-                        </button>
-                    </div>
-                    <div id="cal-selected-events-list" class="flex flex-col gap-1.5">
-                        <!-- Rendered dynamically -->
-                    </div>
+            <!-- Selected Day Details Panel -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h3 id="cal-selected-date-label" class="text-sm font-bold">Schedule for selected day</h3>
+                    <button type="button" onclick="openEventModal(selectedCalendarDateStr)" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">+ Add event</button>
+                </div>
+                <div id="cal-selected-events-list" class="space-y-2">
+                    <!-- Rendered dynamically -->
                 </div>
             </div>
         </section>
+    </div>
+
+    <!-- Floating AI Assistant Button & Chat Drawer -->
+    <button
+        type="button"
+        id="ai-fab-btn"
+        onclick="toggleAIChat()"
+        title="Ask AI Assistant"
+        class="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-500/30 transition cursor-pointer"
+    >
+        <span class="text-base">✨</span>
+        <span>AI Assistant</span>
+    </button>
+
+    <div
+        id="ai-chat-panel"
+        class="hidden fixed bottom-20 left-4 right-4 sm:right-auto sm:left-5 sm:w-96 max-h-[70vh] z-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+    >
+        <!-- Chat Header (Drag Handle) -->
+        <div id="ai-chat-header" class="flex items-center justify-between gap-2 px-4 py-3 bg-indigo-600 text-white cursor-move select-none touch-none" title="Drag to move chat">
+            <div class="flex items-center gap-2 pointer-events-none">
+                <span class="text-base">✨</span>
+                <div>
+                    <div class="text-sm font-bold leading-tight">TimeSaver AI</div>
+                    <div class="text-[10px] text-indigo-100">Schedule helper • Drag to move</div>
+                </div>
+            </div>
+            <button type="button" onclick="toggleAIChat()" class="p-1 rounded-lg hover:bg-white/15 text-white cursor-pointer">✕</button>
+        </div>
+
+        <!-- Quick Prompts -->
+        <div class="flex items-center gap-1.5 px-3 py-2 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
+            <button
+                type="button"
+                onclick="sendQuickAIPrompt('What should I do with my free time today?')"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:border-indigo-400 cursor-pointer"
+            >
+                💡 Free time ideas
+            </button>
+            <button
+                type="button"
+                onclick="sendQuickAIPrompt('Find a good open time slot today for a 30m study session and schedule it.')"
+                class="shrink-0 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:border-indigo-400 cursor-pointer"
+            >
+                📅 Schedule 30m study
+            </button>
+        </div>
+
+        <!-- Messages -->
+        <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 leading-relaxed">
+                Hi! I can help you figure out what to do in your free time or schedule tasks directly onto your timeline. Try asking:
+                <div class="mt-1 font-semibold text-indigo-600 dark:text-indigo-400">“Schedule reading for 30m at 5pm”</div>
+            </div>
+        </div>
+
+        <!-- Input Form -->
+        <form onsubmit="handleAIChatSubmit(event)" class="p-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 bg-white dark:bg-slate-900">
+            <input
+                id="ai-chat-input"
+                type="text"
+                placeholder="Ask to schedule or get ideas..."
+                class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+            />
+            <button
+                type="submit"
+                id="ai-chat-send-btn"
+                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer shrink-0"
+            >
+                Send
+            </button>
+        </form>
     </div>
 
     <!-- One-Time Calendar Event Modal -->
@@ -764,15 +683,41 @@
     <!-- Customize Routine Modal -->
     <div id="routine-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-xl w-full shadow-2xl max-h-[90vh] flex flex-col">
-            <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
                     <h3 class="text-lg font-bold">Customize Routine</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Edit items, times, durations, energy, or make them repeat weekly.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Create new routines or edit steps, times, durations, and energy.</p>
                 </div>
-                <div class="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">
-                    <button type="button" onclick="openRoutineCustomizer('morning')" id="rtab-morning" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer">Morning</button>
-                    <button type="button" onclick="openRoutineCustomizer('study')" id="rtab-study" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer">Study</button>
-                    <button type="button" onclick="openRoutineCustomizer('eod')" id="rtab-eod" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer">EOD</button>
+                <button type="button" onclick="openNewRoutineModal()" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 text-xs font-semibold cursor-pointer">
+                    + New Routine
+                </button>
+            </div>
+
+            <!-- Routine Tabs -->
+            <div id="routine-modal-tabs" class="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-3">
+                <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Routine Name & Emoji -->
+            <div class="grid grid-cols-12 gap-2 mb-2 text-xs">
+                <div class="col-span-3 sm:col-span-2">
+                    <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Icon</label>
+                    <input
+                        id="routine-edit-icon"
+                        type="text"
+                        maxlength="4"
+                        value="✨"
+                        class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center text-sm"
+                    />
+                </div>
+                <div class="col-span-9 sm:col-span-10">
+                    <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Routine Name</label>
+                    <input
+                        id="routine-edit-name"
+                        type="text"
+                        placeholder="e.g., Gym Prep, Evening Wind-Down"
+                        class="w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    />
                 </div>
             </div>
 
@@ -784,13 +729,23 @@
                 + Add Step to Routine
             </button>
 
-            <div class="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <button type="button" onclick="closeRoutineCustomizer()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold transition cursor-pointer">
-                    Cancel
+            <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button
+                    type="button"
+                    id="routine-delete-btn"
+                    onclick="deleteCurrentRoutine()"
+                    class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300 text-xs font-semibold transition cursor-pointer"
+                >
+                    Delete Routine
                 </button>
-                <button type="button" onclick="saveRoutineCustomizer()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
-                    Save Routine
-                </button>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" onclick="closeRoutineCustomizer()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold transition cursor-pointer">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="saveRoutineCustomizer()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
+                        Save Routine
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -918,7 +873,15 @@
             ]
         };
 
+        const defaultRoutineMeta = {
+            morning: { label: 'Morning Reset', icon: '☀️' },
+            study: { label: 'Study Sprint', icon: '📚' },
+            eod: { label: 'EOD Wrap', icon: '🌙' }
+        };
+        const STORAGE_ROUTINE_META = 'timesaver_hub_routine_meta_v1';
+
         let routines = JSON.parse(JSON.stringify(defaultRoutines));
+        let routineMeta = JSON.parse(JSON.stringify(defaultRoutineMeta));
         let editingRoutineKey = 'morning';
         let draftRoutineSteps = [];
         let tasks = [];
@@ -993,10 +956,21 @@
             try {
                 const storedRoutines = readStorage(STORAGE_ROUTINES);
                 if (storedRoutines) {
-                    routines = { ...JSON.parse(JSON.stringify(defaultRoutines)), ...JSON.parse(storedRoutines) };
+                    routines = JSON.parse(storedRoutines);
+                    if (!routines || typeof routines !== 'object') {
+                        routines = JSON.parse(JSON.stringify(defaultRoutines));
+                    }
                 }
             } catch (e) {
                 routines = JSON.parse(JSON.stringify(defaultRoutines));
+            }
+            try {
+                const storedMeta = readStorage(STORAGE_ROUTINE_META);
+                if (storedMeta) {
+                    routineMeta = { ...JSON.parse(JSON.stringify(defaultRoutineMeta)), ...JSON.parse(storedMeta) };
+                }
+            } catch (e) {
+                routineMeta = JSON.parse(JSON.stringify(defaultRoutineMeta));
             }
             updateRoutineCardLabels();
 
@@ -1233,8 +1207,8 @@
             if (tabCal) tabCal.className = inactiveCls;
 
             if (view === 'week') {
-                weekView.classList.remove('hidden');
-                tabWeek.className = activeCls;
+                if (weekView) weekView.classList.remove('hidden');
+                if (tabWeek) tabWeek.className = activeCls;
                 renderWeekBoard();
                 updateNowBanner();
             } else if (view === 'calendar') {
@@ -1242,8 +1216,8 @@
                 if (tabCal) tabCal.className = activeCls;
                 renderCalendar();
             } else {
-                todayView.classList.remove('hidden');
-                tabToday.className = activeCls;
+                if (todayView) todayView.classList.remove('hidden');
+                if (tabToday) tabToday.className = activeCls;
                 renderTasks();
             }
         }
@@ -2304,12 +2278,225 @@
         }
 
         function updateRoutineCardLabels() {
-            ['morning', 'study', 'eod'].forEach(key => {
-                const countEl = document.getElementById(`routine-count-${key}`);
-                if (countEl && Array.isArray(routines[key])) {
-                    countEl.textContent = `${routines[key].length} tasks`;
-                }
+            const grid = document.getElementById('routines-grid');
+            if (!grid) return;
+            const keys = Object.keys(routines);
+            if (keys.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-4 text-xs text-slate-400">
+                        No routines yet. Click <strong>+ New</strong> to create your own one-tap routine!
+                    </div>
+                `;
+                return;
+            }
+            grid.innerHTML = keys.map(key => {
+                const meta = routineMeta[key] || defaultRoutineMeta[key] || { label: key, icon: '✨' };
+                const count = Array.isArray(routines[key]) ? routines[key].length : 0;
+                return `
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-2">
+                        <button type="button" onclick="loadRoutine('${escapeHtml(key)}')" class="text-left hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer">
+                            <div class="text-lg mb-0.5">${escapeHtml(meta.icon || '✨')}</div>
+                            <div class="text-xs font-bold truncate">${escapeHtml(meta.label || key)}</div>
+                            <div class="text-[11px] text-slate-400">${count} ${count === 1 ? 'task' : 'tasks'}</div>
+                        </button>
+                        <button type="button" onclick="openRoutineCustomizer('${escapeHtml(key)}')" class="self-start text-[10px] font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer">
+                            Edit steps
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveRoutinesStorage() {
+            writeStorage(STORAGE_ROUTINES, JSON.stringify(routines));
+            writeStorage(STORAGE_ROUTINE_META, JSON.stringify(routineMeta));
+        }
+
+        function loadRoutine(key) {
+            const steps = routines[key];
+            if (!Array.isArray(steps) || steps.length === 0) {
+                showToast('Add at least one step to this routine first', '⚠️');
+                return;
+            }
+            const todayShort = getTodayShortDay();
+            steps.forEach((step, idx) => {
+                tasks.push({
+                    id: 't_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+                    title: step.title || 'Routine step',
+                    time: step.time || '09:00',
+                    duration: Math.max(1, parseInt(step.duration, 10) || 10),
+                    energy: step.energy || 'medium',
+                    done: false,
+                    day: 'Today',
+                    weekday: todayShort,
+                    recurrence: step.repeatWeekly ? 'daily' : 'once',
+                    recurrenceDays: step.repeatWeekly ? [...WEEK_DAYS] : [],
+                    repeatWeekly: !!step.repeatWeekly,
+                    order: tasks.filter(t => t.weekday === todayShort).length + idx
+                });
             });
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            renderCalendar();
+            const label = (routineMeta[key] && routineMeta[key].label) || key;
+            showToast(`Loaded "${label}" (${steps.length} tasks)`, '⚡');
+        }
+
+        function renderRoutineModalTabs() {
+            const tabsEl = document.getElementById('routine-modal-tabs');
+            if (!tabsEl) return;
+            const keys = Object.keys(routines);
+            tabsEl.innerHTML = keys.map(key => {
+                const meta = routineMeta[key] || defaultRoutineMeta[key] || { label: key, icon: '✨' };
+                const active = key === editingRoutineKey;
+                return `
+                    <button
+                        type="button"
+                        onclick="openRoutineCustomizer('${escapeHtml(key)}')"
+                        class="px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                            active
+                                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }"
+                    >
+                        ${escapeHtml(meta.icon || '✨')} ${escapeHtml(meta.label || key)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function openNewRoutineModal() {
+            const newKey = 'custom_' + Date.now();
+            routines[newKey] = [
+                { title: 'First step', time: '09:00', duration: 10, energy: 'medium', day: 'Today', repeatWeekly: false }
+            ];
+            routineMeta[newKey] = { label: 'My Routine', icon: '✨' };
+            saveRoutinesStorage();
+            updateRoutineCardLabels();
+            openRoutineCustomizer(newKey);
+            const nameInput = document.getElementById('routine-edit-name');
+            if (nameInput) {
+                nameInput.focus();
+                nameInput.select();
+            }
+        }
+
+        function openRoutineCustomizer(key) {
+            const keys = Object.keys(routines);
+            editingRoutineKey = routines[key] ? key : (keys[0] || 'morning');
+            if (!routines[editingRoutineKey]) {
+                routines[editingRoutineKey] = [];
+                routineMeta[editingRoutineKey] = { label: 'My Routine', icon: '✨' };
+            }
+            draftRoutineSteps = JSON.parse(JSON.stringify(routines[editingRoutineKey]));
+
+            const meta = routineMeta[editingRoutineKey] || defaultRoutineMeta[editingRoutineKey] || { label: editingRoutineKey, icon: '✨' };
+            const iconInput = document.getElementById('routine-edit-icon');
+            const nameInput = document.getElementById('routine-edit-name');
+            const delBtn = document.getElementById('routine-delete-btn');
+            if (iconInput) iconInput.value = meta.icon || '✨';
+            if (nameInput) nameInput.value = meta.label || '';
+            if (delBtn) delBtn.classList.toggle('hidden', Object.keys(routines).length <= 1);
+
+            renderRoutineModalTabs();
+            renderRoutineEditorRows();
+            document.getElementById('routine-modal')?.classList.remove('hidden');
+        }
+
+        function closeRoutineCustomizer() {
+            document.getElementById('routine-modal')?.classList.add('hidden');
+        }
+
+        function renderRoutineEditorRows() {
+            const list = document.getElementById('routine-editor-list');
+            if (!list) return;
+            if (draftRoutineSteps.length === 0) {
+                list.innerHTML = `<div class="text-center py-4 text-xs text-slate-400">No steps yet. Click "+ Add Step to Routine" below.</div>`;
+                return;
+            }
+            list.innerHTML = draftRoutineSteps.map((step, idx) => `
+                <div class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+                    <input
+                        type="text"
+                        value="${escapeHtml(step.title || '')}"
+                        oninput="draftRoutineSteps[${idx}].title = this.value"
+                        placeholder="Step title"
+                        class="col-span-12 sm:col-span-5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
+                    />
+                    <input
+                        type="time"
+                        value="${escapeHtml(step.time || '09:00')}"
+                        onchange="draftRoutineSteps[${idx}].time = this.value"
+                        class="col-span-4 sm:col-span-2 px-1.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] tabular-nums"
+                    />
+                    <input
+                        type="number"
+                        min="1"
+                        max="240"
+                        value="${Number(step.duration) || 10}"
+                        onchange="draftRoutineSteps[${idx}].duration = Math.max(1, parseInt(this.value, 10) || 10)"
+                        class="col-span-3 sm:col-span-2 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] tabular-nums"
+                        title="Minutes"
+                    />
+                    <select
+                        onchange="draftRoutineSteps[${idx}].energy = this.value"
+                        class="col-span-4 sm:col-span-2 px-1.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px]"
+                    >
+                        <option value="high" ${step.energy === 'high' ? 'selected' : ''}>High</option>
+                        <option value="medium" ${step.energy === 'medium' ? 'selected' : ''}>Med</option>
+                        <option value="low" ${step.energy === 'low' ? 'selected' : ''}>Low</option>
+                    </select>
+                    <button
+                        type="button"
+                        onclick="draftRoutineSteps.splice(${idx}, 1); renderRoutineEditorRows();"
+                        class="col-span-1 text-center text-slate-400 hover:text-rose-500 font-bold cursor-pointer"
+                        title="Remove step"
+                    >
+                        ✕
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function addRoutineStepRow() {
+            draftRoutineSteps.push({
+                title: '',
+                time: '09:00',
+                duration: 10,
+                energy: 'medium',
+                day: 'Today',
+                repeatWeekly: false
+            });
+            renderRoutineEditorRows();
+        }
+
+        function saveRoutineCustomizer() {
+            const nameInput = document.getElementById('routine-edit-name');
+            const iconInput = document.getElementById('routine-edit-icon');
+            const cleanName = (nameInput?.value || '').trim() || 'My Routine';
+            const cleanIcon = (iconInput?.value || '').trim() || '✨';
+
+            routineMeta[editingRoutineKey] = { label: cleanName, icon: cleanIcon };
+            routines[editingRoutineKey] = draftRoutineSteps
+                .map(s => ({ ...s, title: (s.title || '').trim() }))
+                .filter(s => s.title.length > 0);
+
+            saveRoutinesStorage();
+            updateRoutineCardLabels();
+            closeRoutineCustomizer();
+            showToast(`Saved routine "${cleanName}"`, '✅');
+        }
+
+        function deleteCurrentRoutine() {
+            if (Object.keys(routines).length <= 1) return;
+            const label = (routineMeta[editingRoutineKey] && routineMeta[editingRoutineKey].label) || 'Routine';
+            delete routines[editingRoutineKey];
+            delete routineMeta[editingRoutineKey];
+            saveRoutinesStorage();
+            updateRoutineCardLabels();
+            closeRoutineCustomizer();
+            showToast(`Deleted "${label}"`, '🗑️');
         }
 
         function updateNowBanner() {
@@ -2331,29 +2518,504 @@
             const board = document.getElementById('week-board');
             if (!board) return;
             const search = (document.getElementById('week-search')?.value || '').trim().toLowerCase();
+            const now = new Date();
+            const todayShort = getTodayShortDay();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const totalHours = END_HOUR - START_HOUR;
+            const timelineHeight = totalHours * HOUR_HEIGHT;
+
             board.innerHTML = BOARD_COLUMNS.map(col => {
                 const colTasks = tasks
                     .filter(t => (t.weekday || 'Backlog') === col && (!search || t.title.toLowerCase().includes(search)))
                     .sort((a, b) => (parseTimeToMinutes(a.time) ?? 9999) - (parseTimeToMinutes(b.time) ?? 9999));
-                const cards = colTasks.map(t => `
-                    <div
-                        onclick="openEditTaskModal('${t.id}')"
-                        class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-xs transition cursor-pointer ${t.done ? 'opacity-60 line-through' : ''}"
-                    >
-                        <div class="font-bold text-[10px] text-indigo-600 dark:text-indigo-400 tabular-nums">${formatDisplayTime(t.time)} • ${t.duration}m</div>
-                        <div class="font-semibold truncate mt-0.5">${escapeHtml(t.title)}</div>
-                    </div>
-                `).join('');
+
+                if (col === 'Backlog') {
+                    const cards = colTasks.map(t => `
+                        <div
+                            onclick="openEditTaskModal('${t.id}')"
+                            class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-xs transition cursor-pointer ${t.done ? 'opacity-60 line-through' : ''}"
+                        >
+                            <div class="font-bold text-[10px] text-indigo-600 dark:text-indigo-400 tabular-nums">${formatDisplayTime(t.time)} • ${t.duration}m</div>
+                            <div class="font-semibold truncate mt-0.5">${escapeHtml(t.title)}</div>
+                        </div>
+                    `).join('');
+                    return `
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2 min-h-[260px]">
+                            <div class="flex items-center justify-between text-xs font-bold pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                                <span>${DAY_FULL_NAMES[col] || col}</span>
+                                <span class="text-[10px] text-slate-400">${colTasks.length}</span>
+                            </div>
+                            <div class="flex flex-col gap-1.5">${cards || '<span class="text-[10px] text-slate-400 italic">Empty</span>'}</div>
+                        </div>
+                    `;
+                }
+
+                // Hour labels and grid lines for weekday columns
+                let hourRowsHtml = '';
+                for (let h = START_HOUR; h < END_HOUR; h++) {
+                    const topPx = (h - START_HOUR) * HOUR_HEIGHT;
+                    const label = h === 12 ? '12 PM' : (h > 12 ? `${h - 12} PM` : `${h} AM`);
+                    hourRowsHtml += `
+                        <div class="absolute left-0 right-0 border-t border-slate-100 dark:border-slate-800/80 flex items-start" style="top:${topPx}px; height:${HOUR_HEIGHT}px;">
+                            <span class="w-10 shrink-0 text-[9px] font-semibold text-slate-400 tabular-nums pr-1 pt-0.5 text-right select-none">${label}</span>
+                        </div>
+                    `;
+                }
+
+                // Live current-time red indicator line on today's column
+                let nowLineHtml = '';
+                if (col === todayShort && nowMins >= START_HOUR * 60 && nowMins <= END_HOUR * 60) {
+                    const nowTop = ((nowMins - START_HOUR * 60) / 60) * HOUR_HEIGHT;
+                    nowLineHtml = `<div class="now-line" style="top:${nowTop}px;"></div>`;
+                }
+
+                // Positioned task blocks
+                const cardsHtml = colTasks.map(t => {
+                    const startM = parseTimeToMinutes(t.time);
+                    const clampedStart = startM !== null
+                        ? Math.max(START_HOUR * 60, Math.min((END_HOUR - 0.5) * 60, startM))
+                        : START_HOUR * 60;
+                    const topPx = ((clampedStart - START_HOUR * 60) / 60) * HOUR_HEIGHT;
+                    const dur = Math.max(15, parseInt(t.duration, 10) || 30);
+                    const heightPx = Math.max(30, (dur / 60) * HOUR_HEIGHT);
+                    const isActive = col === todayShort && !t.done && isTaskHappeningNow(t, nowMins);
+                    const energyBorder = t.energy === 'high'
+                        ? 'border-l-rose-500'
+                        : t.energy === 'medium'
+                            ? 'border-l-amber-500'
+                            : 'border-l-emerald-500';
+                    return `
+                        <div
+                            onclick="openEditTaskModal('${t.id}')"
+                            style="top:${topPx}px; height:${heightPx}px;"
+                            class="absolute left-11 right-1 px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 border-l-4 ${energyBorder} ${isActive ? 'ring-2 ring-indigo-500' : ''} hover:border-indigo-400 text-[10px] leading-tight overflow-hidden transition cursor-pointer shadow-sm ${t.done ? 'opacity-55 line-through' : ''}"
+                            title="${escapeHtml(t.title)} (${formatDisplayTime(t.time)} • ${t.duration}m)"
+                        >
+                            <div class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums truncate">${formatDisplayTime(t.time)}</div>
+                            <div class="font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(t.title)}</div>
+                        </div>
+                    `;
+                }).join('');
+
                 return `
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2 min-h-[260px]">
+                    <div class="bg-white dark:bg-slate-900 border ${col === todayShort ? 'border-indigo-400 dark:border-indigo-500' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-2 flex flex-col gap-2">
                         <div class="flex items-center justify-between text-xs font-bold pb-1.5 border-b border-slate-100 dark:border-slate-800">
-                            <span>${DAY_FULL_NAMES[col] || col}</span>
+                            <span class="${col === todayShort ? 'text-indigo-600 dark:text-indigo-400' : ''}">${DAY_FULL_NAMES[col] || col}</span>
                             <span class="text-[10px] text-slate-400">${colTasks.length}</span>
                         </div>
-                        <div class="flex flex-col gap-1.5">${cards || '<span class="text-[10px] text-slate-400 italic">Empty</span>'}</div>
+                        <div class="relative w-full" style="height:${timelineHeight}px;">
+                            ${hourRowsHtml}
+                            ${nowLineHtml}
+                            ${cardsHtml}
+                        </div>
                     </div>
                 `;
             }).join('');
+        }
+
+        // --- AI Assistant (Schedule Helper & Free-Time Ideas) ---
+        let aiChatHistory = [];
+
+        function toggleAIChat() {
+            const panel = document.getElementById('ai-chat-panel');
+            if (!panel) return;
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) {
+                initDraggableAIChat();
+                document.getElementById('ai-chat-input')?.focus();
+            }
+        }
+
+        let _aiChatDragInitialized = false;
+        function initDraggableAIChat() {
+            if (_aiChatDragInitialized) return;
+            const panel = document.getElementById('ai-chat-panel');
+            const header = document.getElementById('ai-chat-header');
+            if (!panel || !header) return;
+            _aiChatDragInitialized = true;
+
+            let isDragging = false;
+            let startX = 0;
+            let startY = 0;
+            let origLeft = 0;
+            let origTop = 0;
+
+            const startDrag = (clientX, clientY, target) => {
+                if (target && target.closest('button')) return;
+                const rect = panel.getBoundingClientRect();
+                isDragging = true;
+                startX = clientX;
+                startY = clientY;
+                origLeft = rect.left;
+                origTop = rect.top;
+
+                // Switch from bottom/right anchoring to explicit left/top positioning
+                panel.style.left = `${origLeft}px`;
+                panel.style.top = `${origTop}px`;
+                panel.style.bottom = 'auto';
+                panel.style.right = 'auto';
+                panel.style.width = `${rect.width}px`;
+                panel.classList.remove('bottom-20', 'left-4', 'right-4', 'sm:right-auto', 'sm:left-5');
+            };
+
+            const moveDrag = (clientX, clientY) => {
+                if (!isDragging) return;
+                const dx = clientX - startX;
+                const dy = clientY - startY;
+                const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
+                const maxTop = Math.max(0, window.innerHeight - 60);
+                const newLeft = Math.max(0, Math.min(maxLeft, origLeft + dx));
+                const newTop = Math.max(0, Math.min(maxTop, origTop + dy));
+                panel.style.left = `${newLeft}px`;
+                panel.style.top = `${newTop}px`;
+            };
+
+            const endDrag = () => {
+                isDragging = false;
+            };
+
+            header.addEventListener('mousedown', (e) => {
+                startDrag(e.clientX, e.clientY, e.target);
+            });
+            document.addEventListener('mousemove', (e) => {
+                moveDrag(e.clientX, e.clientY);
+            });
+            document.addEventListener('mouseup', endDrag);
+
+            header.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return;
+                const t = e.touches[0];
+                startDrag(t.clientX, t.clientY, e.target);
+            }, { passive: true });
+            document.addEventListener('touchmove', (e) => {
+                if (!isDragging || e.touches.length !== 1) return;
+                const t = e.touches[0];
+                moveDrag(t.clientX, t.clientY);
+            }, { passive: true });
+            document.addEventListener('touchend', endDrag);
+        }
+
+        function appendAIChatMessage(role, htmlContent) {
+            const container = document.getElementById('ai-chat-messages');
+            if (!container) return;
+            const bubble = document.createElement('div');
+            if (role === 'user') {
+                bubble.className = 'ml-8 p-2.5 rounded-xl bg-indigo-600 text-white leading-relaxed';
+                bubble.textContent = htmlContent;
+            } else {
+                bubble.className = 'mr-4 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap';
+                bubble.innerHTML = htmlContent;
+            }
+            container.appendChild(bubble);
+            container.scrollTop = container.scrollHeight;
+            return bubble;
+        }
+
+        function sendQuickAIPrompt(promptText) {
+            const input = document.getElementById('ai-chat-input');
+            if (!input) return;
+            input.value = promptText;
+            handleAIChatSubmit(new Event('submit'));
+        }
+
+        async function callGeminiWithRetry(payload, retries = 3) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === retries) throw err;
+                    await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+                }
+            }
+        }
+
+        function buildScheduleContextSummary() {
+            const now = new Date();
+            const todayShort = getTodayShortDay();
+            const todayKey = toISODateKey(now);
+            const currentTimeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const todayTasks = tasks
+                .filter(t => t.weekday === todayShort)
+                .map(t => `- ${t.time} (${t.duration}m, ${t.energy}, ${t.done ? 'done' : 'pending'}): ${t.title}`)
+                .join('\n') || 'None';
+            const upcomingEvents = calendarEvents
+                .filter(ev => ev.date >= todayKey)
+                .slice(0, 8)
+                .map(ev => `- ${ev.date} ${ev.time || 'All day'}: ${ev.title}`)
+                .join('\n') || 'None';
+
+            return `Current time: ${todayShort}, ${todayKey} at ${currentTimeStr}.\nToday's tasks:\n${todayTasks}\nUpcoming one-time events:\n${upcomingEvents}`;
+        }
+
+        async function handleAIChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('ai-chat-input');
+            const sendBtn = document.getElementById('ai-chat-send-btn');
+            const userText = (input?.value || '').trim();
+            if (!userText) return;
+
+            input.value = '';
+            appendAIChatMessage('user', userText);
+            const loadingBubble = appendAIChatMessage('assistant', 'Thinking...');
+            if (sendBtn) sendBtn.disabled = true;
+
+            try {
+                const systemInstruction = {
+                    parts: [{
+                        text: `You are TimeSaver AI, a friendly, concise scheduling assistant inside a student productivity app.
+Use the user's schedule context below to suggest free-time activities, edit/reschedule existing tasks, or add one or multiple tasks at once.
+When modifying tasks, respond with a short helpful reply AND include a JSON block at the very end wrapped in [[ACTIONS:{...}]] using this schema:
+{
+  "add": [{"title":"...","time":"HH:MM","duration":30,"energy":"high|medium|low","weekday":"Mon|Tue|Wed|Thu|Fri|Sat|Sun"}],
+  "edit": [{"matchTitle":"existing title or keyword","title":"optional new title","time":"optional HH:MM","duration":30,"energy":"optional high|medium|low","weekday":"optional Mon..Sun"}]
+}
+Include only the keys you need. Otherwise just answer normally without [[ACTIONS:...]].
+
+${buildScheduleContextSummary()}`
+                    }]
+                };
+
+                aiChatHistory.push({ role: 'user', parts: [{ text: userText }] });
+                const payload = {
+                    contents: aiChatHistory.slice(-10),
+                    systemInstruction
+                };
+
+                const result = await callGeminiWithRetry(payload);
+                const rawReply = result?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I could not generate a response right now.';
+                aiChatHistory.push({ role: 'model', parts: [{ text: rawReply }] });
+
+                let displayReply = rawReply;
+                const actionsMatch = rawReply.match(/\[\[ACTIONS:(\{[\s\S]*?\})\]\]/);
+                if (actionsMatch) {
+                    displayReply = rawReply.replace(actionsMatch[0], '').trim();
+                    try {
+                        const actions = JSON.parse(actionsMatch[1]);
+                        const summaryBadges = applyAIActions(actions);
+                        if (summaryBadges) {
+                            displayReply += `\n\n${summaryBadges}`;
+                        }
+                    } catch (parseErr) {
+                        // ignore malformed JSON block
+                    }
+                } else {
+                    const taskMatch = rawReply.match(/\[\[ADD_TASK:(\{[\s\S]*?\})\]\]/);
+                    if (taskMatch) {
+                        displayReply = rawReply.replace(taskMatch[0], '').trim();
+                        try {
+                            const parsed = JSON.parse(taskMatch[1]);
+                            const summaryBadges = applyAIActions({ add: [parsed] });
+                            if (summaryBadges) displayReply += `\n\n${summaryBadges}`;
+                        } catch (parseErr) {
+                            // ignore
+                        }
+                    }
+                }
+
+                if (loadingBubble) loadingBubble.innerHTML = escapeHtml(displayReply).replace(/&lt;span[\s\S]*?&lt;\/span&gt;/g, m => m.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"'));
+            } catch (err) {
+                const fallbackHtml = runLocalAIAssistantFallback(userText);
+                if (loadingBubble) loadingBubble.innerHTML = fallbackHtml;
+            } finally {
+                if (sendBtn) sendBtn.disabled = false;
+            }
+        }
+
+        function applyAIActions(actions) {
+            const todayShort = getTodayShortDay();
+            const badges = [];
+            let changed = false;
+
+            if (Array.isArray(actions.add) && actions.add.length > 0) {
+                actions.add.forEach(item => {
+                    if (!item || !item.title) return;
+                    const targetWeekday = WEEK_DAYS.includes(item.weekday) ? item.weekday : todayShort;
+                    const newTask = {
+                        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        title: String(item.title).trim(),
+                        time: item.time || '15:00',
+                        duration: Math.max(5, parseInt(item.duration, 10) || 30),
+                        energy: ['high', 'medium', 'low'].includes(item.energy) ? item.energy : 'medium',
+                        done: false,
+                        day: targetWeekday === todayShort ? 'Today' : targetWeekday,
+                        weekday: targetWeekday,
+                        recurrence: 'once',
+                        recurrenceDays: [],
+                        repeatWeekly: false,
+                        order: tasks.filter(t => t.weekday === targetWeekday).length
+                    };
+                    tasks.push(newTask);
+                    changed = true;
+                    badges.push(`<span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">✅ Added: ${escapeHtml(newTask.title)} (${newTask.weekday} • ${formatDisplayTime(newTask.time)} • ${newTask.duration}m)</span>`);
+                });
+            }
+
+            if (Array.isArray(actions.edit) && actions.edit.length > 0) {
+                actions.edit.forEach(ed => {
+                    if (!ed || !ed.matchTitle) return;
+                    const needle = String(ed.matchTitle).trim().toLowerCase();
+                    const target = tasks.find(t => t.title.toLowerCase().includes(needle));
+                    if (!target) return;
+                    if (ed.title) target.title = String(ed.title).trim();
+                    if (ed.time) target.time = ed.time;
+                    if (ed.duration) target.duration = Math.max(5, parseInt(ed.duration, 10) || target.duration);
+                    if (['high', 'medium', 'low'].includes(ed.energy)) target.energy = ed.energy;
+                    if (WEEK_DAYS.includes(ed.weekday)) {
+                        target.weekday = ed.weekday;
+                        target.day = ed.weekday === todayShort ? 'Today' : ed.weekday;
+                    }
+                    changed = true;
+                    badges.push(`<span class="inline-block mt-1 px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">✏️ Updated: ${escapeHtml(target.title)} (${target.weekday} • ${formatDisplayTime(target.time)} • ${target.duration}m)</span>`);
+                });
+            }
+
+            if (changed) {
+                saveTasks();
+                renderTasks();
+                renderWeekBoard();
+                renderCalendar();
+                showToast('AI updated your schedule', '✨');
+            }
+            return badges.join('\n');
+        }
+
+        function findOpenTimeSlotsToday(minDurationMins = 30) {
+            const todayShort = getTodayShortDay();
+            const now = new Date();
+            const startWindow = Math.max(START_HOUR * 60, Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15);
+            const endWindow = END_HOUR * 60;
+            const busy = tasks
+                .filter(t => t.weekday === todayShort && !t.done)
+                .map(t => {
+                    const s = parseTimeToMinutes(t.time);
+                    if (s === null) return null;
+                    return { start: s, end: s + Math.max(5, parseInt(t.duration, 10) || 15) };
+                })
+                .filter(Boolean)
+                .sort((a, b) => a.start - b.start);
+
+            const slots = [];
+            let cursor = startWindow;
+            for (const b of busy) {
+                if (b.start - cursor >= minDurationMins) {
+                    slots.push({ start: cursor, end: b.start });
+                }
+                cursor = Math.max(cursor, b.end);
+            }
+            if (endWindow - cursor >= minDurationMins) {
+                slots.push({ start: cursor, end: endWindow });
+            }
+            return slots;
+        }
+
+        function minutesToHHMM(totalMins) {
+            const clamped = Math.max(0, Math.min(23 * 60 + 55, totalMins));
+            const h = String(Math.floor(clamped / 60)).padStart(2, '0');
+            const m = String(clamped % 60).padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        function runLocalAIAssistantFallback(userText) {
+            const wantsToEdit = /\b(edit|rename|change|update|move|reschedule|shift|push)\b/i.test(userText);
+            const wantsToSchedule = /\b(schedule|add|book|plan|put)\b/i.test(userText);
+            const wantsFreeTime = /\b(free\s*time|what\s*(?:should|can)\s*i\s*do|idea|bored|open\s*slot)\b/i.test(userText);
+
+            // 1. Edit / Reschedule an existing task locally
+            if (wantsToEdit && !/\b(and\s+add|also\s+add)\b/i.test(userText)) {
+                const match = userText.match(/(?:move|reschedule|edit|change|update|shift|push)\s+(?:the\s+|my\s+)?(.+?)\s+(?:to|at|for)\s+(.+)/i);
+                if (match) {
+                    const targetKeyword = match[1].replace(/\b(task|event)\b/gi, '').trim().toLowerCase();
+                    const restText = match[2].trim();
+                    const found = tasks.find(t => t.title.toLowerCase().includes(targetKeyword));
+                    if (found) {
+                        const parsed = parseNaturalLanguage(restText);
+                        const editPayload = { matchTitle: found.title };
+                        if (parsed.hasExplicitTime) editPayload.time = parsed.time;
+                        if (/\b\d+\s*(m|min|mins|h|hr|hrs|hour|hours)\b/i.test(restText)) editPayload.duration = parsed.duration;
+                        if (/\b(high|medium|low)\b/i.test(restText)) editPayload.energy = parsed.energy;
+                        if (/\b(today|tomorrow|mon|tue|wed|thu|fri|sat|sun)/i.test(restText)) editPayload.weekday = parsed.targetWeekday;
+                        const renameMatch = restText.match(/(?:called|named|to)\s+"?([^"]+)"?/i);
+                        if (renameMatch && !parsed.hasExplicitTime && /\b(rename|edit)\b/i.test(userText)) {
+                            editPayload.title = renameMatch[1].trim();
+                        }
+                        const badgeHtml = applyAIActions({ edit: [editPayload] });
+                        return `Done! I updated that task locally for you.\n\n${badgeHtml}`;
+                    }
+                    return `I couldn't find a task matching "<strong>${escapeHtml(targetKeyword)}</strong>". Try mentioning a word from its title!`;
+                }
+            }
+
+            // 2. Add one or multiple tasks at once locally
+            if (wantsToSchedule) {
+                const cleanedPrompt = userText
+                    .replace(/^\s*(?:please\s+)?(?:can\s+you\s+)?(?:find\s+(?:a\s+)?(?:good\s+)?open\s+(?:time\s+)?slot\s+(?:today\s+|tomorrow\s+)?(?:for\s+)?)/i, '')
+                    .replace(/\b(?:and\s+)?(?:schedule|add|book|plan|put)\s+(?:it|that|this|them)\b[.!?]*/gi, '')
+                    .replace(/^\s*(?:please\s+)?(?:can\s+you\s+)?(?:schedule|add|book|plan|put)\s+/i, '')
+                    .trim();
+
+                const rawSegments = cleanedPrompt
+                    .split(/\s*(?:,|;|\band\s+then\b|\nthen\b|\n)\s*/i)
+                    .map(s => s.replace(/^\s*and\s+/i, '').trim())
+                    .filter(Boolean);
+
+                const todayShort = getTodayShortDay();
+                const toAdd = [];
+                let rollingMinutes = null;
+
+                rawSegments.forEach(seg => {
+                    const parsed = parseNaturalLanguage(seg);
+                    let chosenTime = parsed.time;
+                    if (!parsed.hasExplicitTime) {
+                        if (rollingMinutes !== null) {
+                            chosenTime = minutesToHHMM(rollingMinutes);
+                        } else {
+                            const openSlots = findOpenTimeSlotsToday(parsed.duration || 30);
+                            if (openSlots.length > 0) chosenTime = minutesToHHMM(openSlots[0].start);
+                        }
+                    }
+                    const startM = parseTimeToMinutes(chosenTime);
+                    if (startM !== null) rollingMinutes = startM + (parsed.duration || 30);
+
+                    const rawTitle = parsed.title
+                        .replace(/^\s*(?:a|an|for|me|the)\s+/i, '')
+                        .replace(/\s+(?:and|for|to|at)$/i, '')
+                        .replace(/[.!?]+$/, '')
+                        .trim() || 'Study session';
+                    const cleanTitle = rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
+                    toAdd.push({
+                        title: cleanTitle,
+                        time: chosenTime,
+                        duration: parsed.duration || 30,
+                        energy: parsed.energy || 'medium',
+                        weekday: parsed.targetWeekday || todayShort
+                    });
+                });
+
+                const badgeHtml = applyAIActions({ add: toAdd });
+                const label = toAdd.length > 1 ? `I scheduled ${toAdd.length} tasks locally for you!` : 'I scheduled that locally for you!';
+                return `${label}\n\n${badgeHtml}`;
+            }
+
+            const openSlots = findOpenTimeSlotsToday(20);
+            const nextSlotText = openSlots.length > 0
+                ? `${formatDisplayTime(minutesToHHMM(openSlots[0].start))} – ${formatDisplayTime(minutesToHHMM(openSlots[0].end))}`
+                : 'later this evening';
+
+            if (wantsFreeTime) {
+                return `Here are a few ideas for your next open window (<strong>${nextSlotText}</strong>):\n• Take a 10m walk or stretch break\n• Knock out a quick 5m tidy-up or reply\n• Read a chapter of a book or review flashcards\n\nWant me to add one? Try: <strong>“Schedule reading for 30m”</strong>`;
+            }
+
+            return `I can help you add multiple tasks, edit, or reschedule! Try:\n• <strong>“Add math at 4pm 30m, reading at 5pm 20m”</strong>\n• <strong>“Move math to 6pm”</strong>\n• <strong>“What should I do in my free time?”</strong>`;
         }
     </script>
 </body>
