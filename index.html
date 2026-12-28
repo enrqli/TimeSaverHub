@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TimeSaver Hub</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ffffff' stroke-width='2.4'/%3E%3Cpath d='M16 10.5V16l3.8 2.2' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <!-- Custom Clock Tab Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2.5'/%3E%3Cpath d='M16 11v5l3.5 2' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -612,6 +613,127 @@
                             class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer"
                         >
                             Save Event
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Task / Schedule Item Modal (usable from Today Hub, Weekly Schedule, and Calendar) -->
+    <div id="edit-task-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                    <h3 class="text-lg font-bold">Edit Schedule Item</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Update details for this task across all views.</p>
+                </div>
+                <button type="button" onclick="closeEditTaskModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer">✕</button>
+            </div>
+
+            <form id="edit-task-form" onsubmit="saveEditedTask(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="edit-task-id" />
+
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Task Title</label>
+                    <input
+                        id="edit-task-title"
+                        type="text"
+                        required
+                        class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Day / Column</label>
+                        <select id="edit-task-weekday" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
+                            <option value="Backlog">Unscheduled</option>
+                            <option value="Mon">Monday</option>
+                            <option value="Tue">Tuesday</option>
+                            <option value="Wed">Wednesday</option>
+                            <option value="Thu">Thursday</option>
+                            <option value="Fri">Friday</option>
+                            <option value="Sat">Saturday</option>
+                            <option value="Sun">Sunday</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Start Time</label>
+                        <input
+                            id="edit-task-time"
+                            type="time"
+                            required
+                            class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
+                        />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Duration (mins)</label>
+                        <input
+                            id="edit-task-duration"
+                            type="number"
+                            min="1"
+                            max="480"
+                            required
+                            class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
+                        />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Energy Level</label>
+                        <select id="edit-task-energy" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
+                            <option value="high">🔥 High Energy</option>
+                            <option value="medium">⚡ Medium Energy</option>
+                            <option value="low">🌿 Low Energy</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Through-Day Repeat (mins)</label>
+                        <input
+                            id="edit-task-repeat-every"
+                            type="number"
+                            min="0"
+                            max="480"
+                            placeholder="0 = off"
+                            class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
+                        />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Repeat End Time</label>
+                        <input
+                            id="edit-task-repeat-until"
+                            type="time"
+                            class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums"
+                        />
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button
+                        type="button"
+                        onclick="deleteTaskFromEditModal()"
+                        class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300 text-xs font-semibold transition cursor-pointer"
+                    >
+                        Delete
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button
+                            type="button"
+                            onclick="closeEditTaskModal()"
+                            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold transition cursor-pointer"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer"
+                        >
+                            Save Changes
                         </button>
                     </div>
                 </div>
@@ -1448,7 +1570,9 @@
                 const isWithinTaskTime = !task.done && isTaskHappeningNow(task, nowMins);
 
                 return `
-                    <div class="task-enter flex items-center gap-3 p-3 rounded-xl border transition ${
+                    <div
+                        onclick="openEditTaskModal('${task.id}')"
+                        class="task-enter flex items-center gap-3 p-3 rounded-xl border transition cursor-pointer ${
                         task.done
                             ? 'bg-slate-50/70 dark:bg-slate-950/50 border-slate-100 dark:border-slate-800 opacity-65'
                             : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-indigo-300'
@@ -1456,6 +1580,7 @@
                         <input
                             type="checkbox"
                             ${task.done ? 'checked' : ''}
+                            onclick="event.stopPropagation()"
                             onchange="toggleTask('${task.id}')"
                             class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
                         />
@@ -1474,13 +1599,13 @@
                         ${isWithinTaskTime ? `
                             <button
                                 type="button"
-                                onclick="startTimerForTask('${task.id}')"
+                                onclick="event.stopPropagation(); startTimerForTask('${task.id}')"
                                 class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
                             >
                                 ▶ Start Timer
                             </button>
                         ` : ''}
-                        <button onclick="deleteTask('${task.id}')" title="Delete task" class="text-slate-400 hover:text-rose-500 p-1 cursor-pointer shrink-0">
+                        <button onclick="event.stopPropagation(); deleteTask('${task.id}')" title="Delete task" class="text-slate-400 hover:text-rose-500 p-1 cursor-pointer shrink-0">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                             </svg>
@@ -1586,1506 +1711,46 @@
             showToast(task.repeatWeekly ? 'Set to repeat weekly' : 'Removed weekly repeat', '🔁');
         }
 
-        function deleteTask(id) {
-            tasks = tasks.filter(t => t.id !== id);
+        function isTaskDoneOnDate(task, dateKey) {
+            if (!dateKey) return !!task.done;
+            if (task.doneDates && Object.prototype.hasOwnProperty.call(task.doneDates, dateKey)) {
+                return !!task.doneDates[dateKey];
+            }
+            return false;
+        }
+
+        function isTaskSkippedOnDate(task, dateKey) {
+            if (!dateKey) return false;
+            return Array.isArray(task.skippedDates) && task.skippedDates.includes(dateKey);
+        }
+
+        function skipTaskOnDate(id, dateKey) {
+            const task = tasks.find(t => t.id === id);
+            if (!task || !dateKey) return;
+            if (!Array.isArray(task.skippedDates)) task.skippedDates = [];
+            if (!task.skippedDates.includes(dateKey)) {
+                task.skippedDates.push(dateKey);
+            }
             saveTasks();
-            renderTasks();
-            renderWeekBoard();
-            showToast('Task removed', '🗑️');
+            renderCalendar();
+            showToast(`Removed from ${dateKey} only`, '🗑️');
         }
 
-        function clearCompletedTasks() {
-            const before = tasks.length;
-            tasks = tasks.filter(t => !t.done);
-            const removed = before - tasks.length;
-            saveTasks();
-            renderTasks();
-            renderWeekBoard();
-            showToast(removed > 0 ? `Cleared ${removed} completed task${removed > 1 ? 's' : ''}` : 'No completed tasks to clear', '🧹');
-        }
-
-        function autoRescheduleTasks() {
-            const now = new Date();
-            let cursor = new Date(now.getTime() + 10 * 60000);
-            let shifted = 0;
-
-            tasks.forEach(t => {
-                if (!t.done) {
-                    const hh = String(cursor.getHours()).padStart(2, '0');
-                    const mm = String(Math.floor(cursor.getMinutes() / 5) * 5).padStart(2, '0');
-                    t.time = `${hh}:${mm}`;
-                    cursor = new Date(cursor.getTime() + ((t.duration || 15) + 5) * 60000);
-                    shifted++;
-                }
-            });
-            saveTasks();
-            renderTasks();
-            renderWeekBoard();
-            showToast(shifted > 0 ? `Rescheduled ${shifted} task${shifted > 1 ? 's' : ''} starting now!` : 'All tasks are already done!', '⏰');
-        }
-
-        // --- Focus Timer ---
-        function syncTimerLabels() {
-            const fLabel = document.getElementById('focus-tab-label');
-            const bLabel = document.getElementById('break-tab-label');
-            if (fLabel) fLabel.textContent = `${timerConfig.focusMins}m`;
-            if (bLabel) bLabel.textContent = `${timerConfig.breakMins}m`;
-        }
-
-        function updateTimerDurations() {
-            const focusInp = document.getElementById('focus-minutes-input');
-            const breakInp = document.getElementById('break-minutes-input');
-            const fMins = Math.min(180, Math.max(1, parseInt(focusInp?.value, 10) || 25));
-            const bMins = Math.min(90, Math.max(1, parseInt(breakInp?.value, 10) || 5));
-
-            timerConfig = { focusMins: fMins, breakMins: bMins };
-            if (focusInp) focusInp.value = fMins;
-            if (breakInp) breakInp.value = bMins;
-
-            try {
-                writeStorage(STORAGE_TIMER_CONFIG, JSON.stringify(timerConfig));
-            } catch (e) {
-                // ignore storage errors
-            }
-
-            syncTimerLabels();
-
-            if (!timerInterval) {
-                timerSeconds = (timerMode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
-                updateTimerUI();
-            }
-            showToast(`Updated timer (${fMins}m focus / ${bMins}m break)`, '⏱️');
-        }
-
-        function updateNotificationStatusUI() {
-            const btn = document.getElementById('notif-enable-btn');
-            const statusText = document.getElementById('notif-status-text');
-            const diag = document.getElementById('notif-diagnostic');
-            if (!btn || !statusText) return;
-
-            const isCrossOriginFrame = (() => {
-                try {
-                    return window.self !== window.top && window.location.origin !== window.parent.location.origin;
-                } catch (e) {
-                    return true;
-                }
-            })();
-
-            if (!('Notification' in window)) {
-                statusText.textContent = 'Popup unsupported here; chime + tab flash active';
-                btn.classList.add('hidden');
-                if (diag) {
-                    diag.classList.remove('hidden');
-                    diag.textContent = 'Your browser does not support Web Notifications here. You will still hear the chime, see the banner, and see the tab title flash.';
-                }
-                return;
-            }
-
-            if (Notification.permission === 'granted') {
-                statusText.textContent = 'Permission: Granted';
-                btn.classList.add('hidden');
-                if (diag) {
-                    diag.classList.remove('hidden');
-                    diag.textContent = isCrossOriginFrame
-                        ? 'Tip: Because this preview runs inside an embedded frame, some browsers suppress OS popups from iframes even when "Allowed". The ringing chime, banner, and tab title flash will still trigger when time is up.'
-                        : 'Browser notifications are allowed. Make sure Do Not Disturb / Focus Assist is off on your device so popups appear over other windows.';
-                }
-            } else if (Notification.permission === 'denied') {
-                statusText.textContent = 'Permission: Blocked';
-                btn.classList.add('hidden');
-                if (diag) {
-                    diag.classList.remove('hidden');
-                    diag.textContent = 'Browser notifications are blocked for this site. Click the lock/site-settings icon in your browser address bar to reset Notifications, or rely on the chime + banner + tab flash.';
-                }
-            } else {
-                statusText.textContent = 'Tap Enable for OS popup + chime:';
-                btn.textContent = 'Enable Alerts';
-                btn.classList.remove('hidden');
-                btn.onclick = requestTimerNotificationPermission;
-                if (diag) diag.classList.add('hidden');
-            }
-        }
-
-        async function requestTimerNotificationPermission() {
-            if (!('Notification' in window)) {
-                showToast('Using sound chime + tab title alert!', '🔔');
-                return;
-            }
-            try {
-                const perm = await Notification.requestPermission();
-                updateNotificationStatusUI();
-                if (perm === 'granted') {
-                    showToast('OS notifications enabled! Also using chime + banner.', '🔔');
-                } else if (perm === 'denied') {
-                    showToast('Popups blocked in browser — chime + banner still work!', '🔔');
-                }
-            } catch (e) {
-                updateNotificationStatusUI();
-                showToast('Chime + banner + tab title alert active!', '🔔');
-            }
-        }
-
-        function playTimerChime() {
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                if (!window._timerAudioCtx) {
-                    window._timerAudioCtx = new AudioCtx();
-                }
-                const ctx = window._timerAudioCtx;
-                if (ctx.state === 'suspended') {
-                    ctx.resume().catch(() => {});
-                }
-                const notes = [587.33, 783.99, 1046.5]; // D5, G5, C6
-                notes.forEach((freq, idx) => {
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.value = freq;
-                    const start = ctx.currentTime + idx * 0.16;
-                    gain.gain.setValueAtTime(0.001, start);
-                    gain.gain.exponentialRampToValueAtTime(0.22, start + 0.03);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.48);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start(start);
-                    osc.stop(start + 0.5);
-                });
-            } catch (e) {
-                // ignore audio restrictions
-            }
-        }
-
-        function startTitleFlash(alertText) {
-            stopTitleFlash();
-            let toggle = false;
-            titleFlashInterval = setInterval(() => {
-                document.title = toggle ? `🔔 TIME UP! — ${baseDocumentTitle}` : `⏰ ${alertText}`;
-                toggle = !toggle;
-            }, 850);
-        }
-
-        function stopTitleFlash() {
-            if (titleFlashInterval) {
-                clearInterval(titleFlashInterval);
-                titleFlashInterval = null;
-            }
-            document.title = baseDocumentTitle;
-        }
-
-        function stopTimerRingAlert() {
-            if (chimeLoopInterval) {
-                clearInterval(chimeLoopInterval);
-                chimeLoopInterval = null;
-            }
-            try {
-                if ('speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                }
-            } catch (e) {
-                // ignore
-            }
-            stopTitleFlash();
-            const banner = document.getElementById('timer-ring-alert');
-            if (banner) banner.classList.add('hidden');
-        }
-
-        function speakAlertMessage(message) {
-            try {
-                if ('speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                    const utter = new SpeechSynthesisUtterance(message);
-                    utter.rate = 1.0;
-                    utter.volume = 1.0;
-                    window.speechSynthesis.speak(utter);
-                }
-            } catch (e) {
-                // ignore speech synthesis issues
-            }
-        }
-
-        function triggerTimerRingAlert(message) {
-            playTimerChime();
-            speakAlertMessage(message);
-            if (chimeLoopInterval) clearInterval(chimeLoopInterval);
-            let chimesLeft = 4;
-            chimeLoopInterval = setInterval(() => {
-                chimesLeft--;
-                if (chimesLeft <= 0) {
-                    clearInterval(chimeLoopInterval);
-                    chimeLoopInterval = null;
-                    return;
-                }
-                playTimerChime();
-            }, 2200);
-
-            const banner = document.getElementById('timer-ring-alert');
-            const bannerMsg = document.getElementById('timer-ring-alert-msg');
-            if (banner && bannerMsg) {
-                bannerMsg.textContent = message;
-                banner.classList.remove('hidden');
-            }
-
-            startTitleFlash(message);
-
-            if ('Notification' in window && Notification.permission === 'granted') {
-                try {
-                    const n = new Notification('TimeSaver Hub Timer', {
-                        body: message,
-                        tag: 'timesaver-timer-ring',
-                        renotify: true,
-                        requireInteraction: true
-                    });
-                    n.onclick = () => {
-                        window.focus();
-                        stopTimerRingAlert();
-                        n.close();
-                    };
-                } catch (e) {
-                    // fallback handled by chime + banner + tab title flash
-                }
-            }
-        }
-
-        function setTimerMode(mode) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-            timerEndTimestamp = null;
-            activeTaskSessionQueue = [];
-            activeTaskSessionIndex = 0;
-            activeTaskSessionTitle = '';
-            updateActiveTaskSessionBanner();
-            stopTimerRingAlert();
-            timerMode = mode;
-            timerSeconds = (mode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
-            syncTimerLabels();
-            document.getElementById('mode-focus').className = mode === 'focus'
-                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
-                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
-            document.getElementById('mode-break').className = mode === 'break'
-                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
-                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
-            document.getElementById('timer-start-btn').textContent = 'Start';
-            updateTimerUI();
-        }
-
-        function updateTimerUI() {
-            const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
-            const s = String(timerSeconds % 60).padStart(2, '0');
-            const display = document.getElementById('timer-display');
-            if (display) display.textContent = `${m}:${s}`;
-            updateActiveTaskSessionBanner();
-            if (timerInterval) {
-                const modeTag = timerMode === 'focus' ? 'Focus' : 'Break';
-                document.title = `${m}:${s} (${modeTag}) — ${baseDocumentTitle}`;
-            } else if (!titleFlashInterval) {
-                document.title = baseDocumentTitle;
-            }
-        }
-
-        function isTaskHappeningNow(task, nowMins) {
-            const start = parseTimeToMinutes(task.time);
-            if (start === null) return false;
-            const dur = Math.max(1, Number(task.duration) || 15);
-            return nowMins >= start && nowMins < (start + dur);
-        }
-
-        function buildSplitTaskPlan(totalMinutes) {
-            const clampedTotal = Math.max(1, parseInt(totalMinutes, 10) || 15);
-            if (clampedTotal <= 30) {
-                return [{ mode: 'focus', minutes: clampedTotal, label: `${clampedTotal}m focus` }];
-            }
-            const steps = [];
-            let remaining = clampedTotal;
-            while (remaining > 0) {
-                const blockMins = Math.min(30, remaining);
-                steps.push({ mode: 'focus', minutes: blockMins, label: `${blockMins}m focus` });
-                remaining -= blockMins;
-                if (remaining > 0) {
-                    steps.push({ mode: 'break', minutes: 5, label: '5m break' });
-                }
-            }
-            return steps;
-        }
-
-        function updateActiveTaskSessionBanner() {
-            const infoEl = document.getElementById('active-task-session-info');
-            if (!infoEl) return;
-            if (!activeTaskSessionQueue.length || !activeTaskSessionTitle) {
-                infoEl.classList.add('hidden');
-                infoEl.textContent = '';
-                return;
-            }
-            const planText = activeTaskSessionQueue.map((s, idx) =>
-                idx === activeTaskSessionIndex ? `[${s.label}]` : s.label
-            ).join(' → ');
-            infoEl.textContent = `Task: ${activeTaskSessionTitle} • ${planText}`;
-            infoEl.classList.remove('hidden');
-        }
-
-        function startTimerForTask(taskId) {
-            const task = tasks.find(t => t.id === taskId);
-            if (!task) return;
-            const now = new Date();
-            const nowMins = now.getHours() * 60 + now.getMinutes();
-            if (!isTaskHappeningNow(task, nowMins)) {
-                showToast('You can start a task timer during its scheduled time window', '⏰');
-                return;
-            }
-
-            switchView('today');
-            clearInterval(timerInterval);
-            timerInterval = null;
-            timerEndTimestamp = null;
-            stopTimerRingAlert();
-
-            activeTaskSessionTitle = task.title;
-            activeTaskSessionQueue = buildSplitTaskPlan(task.duration);
-            activeTaskSessionIndex = 0;
-
-            const currentStep = activeTaskSessionQueue[0];
-            timerMode = currentStep.mode;
-            timerSeconds = currentStep.minutes * 60;
-
-            document.getElementById('mode-focus').className = timerMode === 'focus'
-                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
-                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
-            document.getElementById('mode-break').className = timerMode === 'break'
-                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
-                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
-
-            updateTimerUI();
-            const statusEl = document.getElementById('timer-status');
-            if (statusEl) {
-                statusEl.textContent = `Working on "${task.title}" (${currentStep.label})`;
-            }
-
-            const btn = document.getElementById('timer-start-btn');
-            if (btn && !timerInterval) {
-                toggleTimer();
-            }
-
-            const planSummary = activeTaskSessionQueue.map(s => s.label).join(' → ');
-            showToast(`Started timer for "${task.title}" (${planSummary})`, '⏱️');
-        }
-
-        function toggleTimer() {
-            const btn = document.getElementById('timer-start-btn');
-            const status = document.getElementById('timer-status');
-            if (timerInterval) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-                if (timerEndTimestamp) {
-                    timerSeconds = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
-                    timerEndTimestamp = null;
-                }
-                btn.textContent = 'Start';
-                status.textContent = 'Paused';
-                updateTimerUI();
-            } else {
-                stopTimerRingAlert();
-                // Unlock AudioContext on user click so sound plays reliably when timer finishes
-                try {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (AudioCtx) {
-                        if (!window._timerAudioCtx) window._timerAudioCtx = new AudioCtx();
-                        if (window._timerAudioCtx.state === 'suspended') window._timerAudioCtx.resume();
-                    }
-                } catch (e) {}
-
-                if ('Notification' in window && Notification.permission === 'default') {
-                    requestTimerNotificationPermission();
-                }
-                timerEndTimestamp = Date.now() + timerSeconds * 1000;
-                btn.textContent = 'Pause';
-                status.textContent = activeTaskSessionTitle
-                    ? `Working on "${activeTaskSessionTitle}" (${timerMode === 'focus' ? 'Focus' : '5m Break'})`
-                    : (timerMode === 'focus' ? 'Focus mode active — stay off distractions!' : 'Recharge time — take a short break');
-                timerInterval = setInterval(() => {
-                    const remaining = Math.max(0, Math.ceil((timerEndTimestamp - Date.now()) / 1000));
-                    timerSeconds = remaining;
-                    updateTimerUI();
-
-                    if (remaining <= 0) {
-                        clearInterval(timerInterval);
-                        timerInterval = null;
-                        timerEndTimestamp = null;
-
-                        if (activeTaskSessionQueue.length > 0 && activeTaskSessionIndex + 1 < activeTaskSessionQueue.length) {
-                            const completedStep = activeTaskSessionQueue[activeTaskSessionIndex];
-                            activeTaskSessionIndex += 1;
-                            const nextStep = activeTaskSessionQueue[activeTaskSessionIndex];
-                            timerMode = nextStep.mode;
-                            timerSeconds = nextStep.minutes * 60;
-                            document.getElementById('mode-focus').className = timerMode === 'focus'
-                                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
-                                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
-                            document.getElementById('mode-break').className = timerMode === 'break'
-                                ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
-                                : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
-
-                            const msg = `${completedStep.label} done for "${activeTaskSessionTitle}" — next: ${nextStep.label}!`;
-                            const statusEl = document.getElementById('timer-status');
-                            if (statusEl) statusEl.textContent = msg;
-                            showToast(msg, '⏱️');
-                            triggerTimerRingAlert(msg);
-                            updateTimerUI();
-                            toggleTimer();
-                            return;
-                        }
-
-                        const finishedTaskName = activeTaskSessionTitle;
-                        activeTaskSessionQueue = [];
-                        activeTaskSessionIndex = 0;
-                        activeTaskSessionTitle = '';
-                        updateActiveTaskSessionBanner();
-
-                        const finishedMode = timerMode;
-                        const msg = finishedTaskName
-                            ? `Finished "${finishedTaskName}"! Ready for your next block.`
-                            : (finishedMode === 'focus'
-                                ? `Focus sprint (${timerConfig.focusMins}m) complete — switched to ${timerConfig.breakMins}m break!`
-                                : `Break (${timerConfig.breakMins}m) finished — switched to ${timerConfig.focusMins}m focus!`);
-                        if (finishedMode === 'focus') {
-                            setTimerMode('break');
-                        } else {
-                            setTimerMode('focus');
-                        }
-                        const statusEl = document.getElementById('timer-status');
-                        if (statusEl) statusEl.textContent = msg;
-                        showToast(msg, '🎉');
-                        triggerTimerRingAlert(msg);
-                        updateTimerUI();
-                    }
-                }, 250);
-            }
-        }
-
-        function resetTimer() {
-            setTimerMode(timerMode);
-            document.getElementById('timer-status').textContent = 'Ready for a distraction-free sprint';
-        }
-
-        // --- Scratchpad ---
-        function handleScratchpadInput(e) {
-            writeStorage(STORAGE_NOTES, e.target.value);
-            const savedBadge = document.getElementById('scratchpad-saved');
-            savedBadge.classList.remove('opacity-0');
-            clearTimeout(window._noteTimer);
-            window._noteTimer = setTimeout(() => savedBadge.classList.add('opacity-0'), 1200);
-        }
-
-        function clearScratchpad() {
-            const el = document.getElementById('scratchpad');
-            el.value = '';
-            removeStorage(STORAGE_NOTES);
-            showToast('Scratchpad cleared', '🧹');
-        }
-
-        // --- Interactive Drag-and-Drop Weekly Schedule ---
-        function formatTotalDuration(mins) {
-            if (mins === 0) return '0m';
-            if (mins < 60) return `${mins}m`;
-            const h = Math.floor(mins / 60);
-            const m = mins % 60;
-            return m === 0 ? `${h}h` : `${h}h ${m}m`;
-        }
-
-        function formatHourLabel(hour24) {
-            const suffix = hour24 >= 12 ? 'PM' : 'AM';
-            const h12 = hour24 % 12 || 12;
-            return `${h12} ${suffix}`;
-        }
-
-        function parseTimeToMinutes(hhmm) {
-            if (!hhmm || !hhmm.includes(':')) return null;
-            const [h, m] = hhmm.split(':').map(n => parseInt(n, 10));
-            if (Number.isNaN(h) || Number.isNaN(m)) return null;
-            return h * 60 + m;
-        }
-
-        function getCurrentTaskInfo() {
-            const now = new Date();
-            const nowMins = now.getHours() * 60 + now.getMinutes();
-            const todayShort = getTodayShortDay();
-
-            const todayUnfinished = tasks
-                .filter(t => !t.done && (t.weekday === todayShort || (!t.weekday && t.day === 'Today')))
-                .map(t => {
-                    const start = parseTimeToMinutes(t.time) ?? (START_HOUR * 60);
-                    const end = start + (Number(t.duration) || 15);
-                    return { ...t, _start: start, _end: end };
-                })
-                .sort((a, b) => a._start - b._start);
-
-            const activeNow = todayUnfinished.find(t => nowMins >= t._start && nowMins < t._end);
-            if (activeNow) {
-                return { state: 'active', task: activeNow, nowStr: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
-            }
-
-            const upcoming = todayUnfinished.find(t => t._start > nowMins);
-            if (upcoming) {
-                return { state: 'upcoming', task: upcoming, nowStr: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
-            }
-
-            return { state: 'free', task: null, nowStr: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
-        }
-
-        function updateNowBanner() {
-            const clockBadge = document.getElementById('live-clock-badge');
-            const contextLabel = document.getElementById('now-context-label');
-            const whatToDoEl = document.getElementById('now-what-to-do');
-            const actionSlot = document.getElementById('now-action-slot');
-            if (!whatToDoEl) return;
-
-            const info = getCurrentTaskInfo();
-            if (clockBadge) clockBadge.textContent = info.nowStr;
-
-            if (info.state === 'active' && info.task) {
-                if (contextLabel) contextLabel.textContent = `Scheduled right now (${formatDisplayTime(info.task.time)})`;
-                whatToDoEl.textContent = `${info.task.title} (${info.task.duration}m • ${formatEnergyLabel(info.task.energy)})`;
-                if (actionSlot) {
-                    actionSlot.innerHTML = `
-                        <button onclick="startTimerForTask('${info.task.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
-                            ▶ Start Timer
-                        </button>
-                        <button onclick="toggleTask('${info.task.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
-                            Mark Done
-                        </button>
-                    `;
-                }
-            } else if (info.state === 'upcoming' && info.task) {
-                if (contextLabel) contextLabel.textContent = `Up next at ${formatDisplayTime(info.task.time)}`;
-                whatToDoEl.textContent = `${info.task.title} (${info.task.duration}m • ${formatEnergyLabel(info.task.energy)})`;
-                if (actionSlot) {
-                    actionSlot.innerHTML = `
-                        <button onclick="toggleTask('${info.task.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">
-                            Complete
-                        </button>
-                    `;
-                }
-            } else {
-                if (contextLabel) contextLabel.textContent = 'No scheduled task right now';
-                whatToDoEl.textContent = 'You have a free window—pick a quick win or tap "+ Tap to Add" above.';
-                if (actionSlot) {
-                    actionSlot.innerHTML = `
-                        <button onclick="addCustomizableQuickTask()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 text-xs font-semibold transition cursor-pointer">
-                            + Add Quick Task
-                        </button>
-                    `;
-                }
-            }
-        }
-
-        function computeDropTimeFromGrid(gridWrap, clientY) {
-            const rect = gridWrap.getBoundingClientRect();
-            const totalGridHeight = gridWrap.offsetHeight || rect.height || 1;
-            const offsetY = Math.max(0, Math.min(clientY - rect.top, totalGridHeight - 1));
-            const totalTimelineMins = (END_HOUR - START_HOUR + 1) * 60;
-            const rawMinsFromStart = (offsetY / totalGridHeight) * totalTimelineMins;
-            const snappedMins = Math.floor((rawMinsFromStart + 2.5) / 5) * 5;
-            const maxMins = END_HOUR * 60 + 55;
-            const totalMins = Math.max(START_HOUR * 60, Math.min(maxMins, START_HOUR * 60 + snappedMins));
-            const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
-            const mm = String(totalMins % 60).padStart(2, '0');
-            return `${hh}:${mm}`;
-        }
-
-        function computeSnapTopPxFromGrid(gridWrap, clientY) {
-            const rect = gridWrap.getBoundingClientRect();
-            const totalGridHeight = gridWrap.offsetHeight || rect.height || 1;
-            const draggedTaskTopClientY = clientY - (dragStartOffsetY || 0);
-            const offsetY = Math.max(0, Math.min(draggedTaskTopClientY - rect.top, totalGridHeight - 1));
-            const minsPerFive = 5;
-            const pxPerFiveMins = (minsPerFive / 60) * HOUR_HEIGHT;
-            const rawTop = Math.max(0, offsetY);
-            const snappedTop = Math.floor((rawTop + pxPerFiveMins / 2) / pxPerFiveMins) * pxPerFiveMins;
-            const maxTop = Math.max(0, totalGridHeight - 30);
-            const topPx = Math.min(maxTop, snappedTop) + 1;
-
-            const totalTimelineMins = (END_HOUR - START_HOUR + 1) * 60;
-            const minsFromStart = ((topPx - 1) / totalGridHeight) * totalTimelineMins;
-            const snappedMins = Math.round(minsFromStart / 5) * 5;
-            const maxMins = END_HOUR * 60 + 55;
-            const totalMins = Math.max(START_HOUR * 60, Math.min(maxMins, START_HOUR * 60 + snappedMins));
-            const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
-            const mm = String(totalMins % 60).padStart(2, '0');
-
-            return { topPx, snapTime: `${hh}:${mm}` };
-        }
-
-        function scrollToNowInWeek() {
-            const nowLine = document.getElementById('week-now-line');
-            if (nowLine) {
-                nowLine.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                showToast('Scrolled to current time', '📍');
-                return;
-            }
-            const todayShort = getTodayShortDay();
-            const todayCol = document.querySelector(`#week-board [data-col="${todayShort}"]`);
-            if (todayCol) {
-                todayCol.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-                showToast(`Jumped to ${DAY_FULL_NAMES[todayShort]}`, '📅');
-            }
-        }
-
-        function renderWeekBoard() {
-            const board = document.getElementById('week-board');
-            if (!board) return;
-            const query = (document.getElementById('week-search')?.value || '').trim().toLowerCase();
-            const matchesQuery = t => !query || t.title.toLowerCase().includes(query);
-
-            const todayShort = getTodayShortDay();
-            const now = new Date();
-            const nowMins = now.getHours() * 60 + now.getMinutes();
-            const startMins = START_HOUR * 60;
-            const totalHours = END_HOUR - START_HOUR + 1;
-            const timelineHeight = totalHours * HOUR_HEIGHT;
-
-            board.innerHTML = '';
-
-            // 1. Render Backlog Column (unscheduled tasks)
-            const backlogTasks = tasks
-                .filter(t => (t.weekday || 'Backlog') === 'Backlog' && matchesQuery(t))
-                .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-            const backlogMins = backlogTasks.reduce((s, t) => s + (Number(t.duration) || 0), 0);
-
-            const backlogCol = document.createElement('div');
-            backlogCol.dataset.col = 'Backlog';
-            backlogCol.className = 'flex flex-col rounded-xl p-2 border bg-slate-100/80 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700';
-            backlogCol.addEventListener('dragover', e => {
-                e.preventDefault();
-                backlogCol.classList.add('drag-over-col');
-            });
-            backlogCol.addEventListener('dragleave', () => backlogCol.classList.remove('drag-over-col'));
-            backlogCol.addEventListener('drop', e => {
-                e.preventDefault();
-                backlogCol.classList.remove('drag-over-col');
-                const id = draggedTaskId || e.dataTransfer.getData('text/plain');
-                if (id) moveTaskToColumn(id, 'Backlog', null, null);
-            });
-
-            backlogCol.innerHTML = `
-                <div class="flex items-center justify-between mb-1.5 px-1">
-                    <span class="text-xs font-bold">📥 Backlog</span>
-                    <span class="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                        ${formatTotalDuration(backlogMins)}
-                    </span>
-                </div>
-            `;
-
-            const backlogList = document.createElement('div');
-            backlogList.className = 'flex flex-col gap-1.5 max-h-[420px] overflow-y-auto pr-0.5';
-            backlogTasks.forEach(task => backlogList.appendChild(createWeekTaskCard(task, 'Backlog')));
-            backlogCol.appendChild(backlogList);
-
-            const backlogForm = createQuickAddForm('Backlog', '+ Backlog...');
-            backlogCol.appendChild(backlogForm);
-            board.appendChild(backlogCol);
-
-            // 2. Render 7 Day Columns with Compact Vertical Time Going Downwards
-            WEEK_DAYS.forEach(dayKey => {
-                const dayTasks = tasks
-                    .filter(t => t.weekday === dayKey && matchesQuery(t))
-                    .sort((a, b) => (parseTimeToMinutes(a.time) ?? 9999) - (parseTimeToMinutes(b.time) ?? 9999));
-                const dayMins = dayTasks.reduce((s, t) => s + (Number(t.duration) || 0), 0);
-                const isToday = dayKey === todayShort;
-
-                const colEl = document.createElement('div');
-                colEl.dataset.col = dayKey;
-                colEl.className = `flex flex-col rounded-xl border overflow-hidden ${
-                    isToday
-                        ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-300 dark:border-indigo-500/40'
-                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
-                }`;
-                colEl.innerHTML = `
-                    <div class="flex items-center justify-between px-2 py-1.5 border-b border-slate-100 dark:border-slate-800">
-                        <div class="flex items-center gap-1">
-                            <span class="text-xs font-bold ${isToday ? 'text-indigo-600 dark:text-indigo-400' : ''}">${dayKey}</span>
-                            ${isToday ? '<span class="text-[9px] font-semibold px-1 py-0.2 rounded bg-indigo-600 text-white">Now</span>' : ''}
-                        </div>
-                        <span class="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                            ${formatTotalDuration(dayMins)}
-                        </span>
-                    </div>
-                `;
-
-                // Compact Vertical Time Grid Container
-                const gridWrap = document.createElement('div');
-                gridWrap.className = 'relative select-none';
-                gridWrap.style.height = `${timelineHeight}px`;
-
-                // Live 5-minute snap indicator shown while dragging over this day column
-                const snapIndicator = document.createElement('div');
-                snapIndicator.className = 'snap-preview-line hidden';
-                snapIndicator.innerHTML = `<span class="snap-preview-badge"></span>`;
-                gridWrap.appendChild(snapIndicator);
-
-                const updateSnapPreview = clientY => {
-                    const { topPx, snapTime } = computeSnapTopPxFromGrid(gridWrap, clientY);
-                    const draggedTask = tasks.find(t => t.id === draggedTaskId);
-                    const durMins = Math.max(15, Number(draggedTask?.duration) || 15);
-                    const minBlockHeightPx = Math.max(30, (durMins / 60) * HOUR_HEIGHT - 2);
-
-                    snapIndicator.style.top = `${topPx}px`;
-                    snapIndicator.style.height = `${minBlockHeightPx}px`;
-                    snapIndicator.style.backgroundColor = 'transparent';
-                    snapIndicator.style.borderTop = '2px solid #4f46e5';
-                    snapIndicator.style.boxShadow = 'none';
-
-                    const badge = snapIndicator.querySelector('.snap-preview-badge');
-                    if (badge) badge.textContent = `${formatDisplayTime(snapTime)} (${durMins}m)`;
-                    snapIndicator.classList.remove('hidden');
-                    gridWrap.dataset.dropTime = snapTime;
-                    return snapTime;
-                };
-
-                const hideSnapPreview = () => {
-                    snapIndicator.classList.add('hidden');
-                };
-
-                gridWrap.addEventListener('dragover', e => {
-                    e.preventDefault();
-                    updateSnapPreview(e.clientY);
-                });
-
-                gridWrap.addEventListener('dragleave', e => {
-                    if (!gridWrap.contains(e.relatedTarget)) {
-                        hideSnapPreview();
-                    }
-                });
-
-                gridWrap.addEventListener('drop', e => {
-                    e.preventDefault();
-                    const id = draggedTaskId || e.dataTransfer.getData('text/plain');
-                    const dropTime = updateSnapPreview(e.clientY);
-                    hideSnapPreview();
-                    if (id) {
-                        moveTaskToColumn(id, dayKey, null, dropTime);
-                    }
-                });
-
-                // Compact Hour Rows (7 AM downwards to 10 PM)
-                for (let h = START_HOUR; h <= END_HOUR; h++) {
-                    const topPx = (h - START_HOUR) * HOUR_HEIGHT;
-                    const slotEl = document.createElement('div');
-                    slotEl.dataset.col = dayKey;
-                    slotEl.dataset.hour = h;
-                    slotEl.className = 'absolute left-0 right-0 border-t border-slate-100 dark:border-slate-800/80 flex items-start px-1.5 pt-0.5 transition-colors';
-                    slotEl.style.top = `${topPx}px`;
-                    slotEl.style.height = `${HOUR_HEIGHT}px`;
-
-                    const isCurrentHour = isToday && now.getHours() === h;
-                    slotEl.innerHTML = `
-                        <span class="w-11 text-xs font-semibold tabular-nums shrink-0 ${
-                            isCurrentHour ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-500 dark:text-slate-400'
-                        }">${formatHourLabel(h)}</span>
-                    `;
-
-                    slotEl.addEventListener('dragover', e => {
-                        e.preventDefault();
-                        updateSnapPreview(e.clientY);
-                    });
-                    slotEl.addEventListener('drop', e => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const id = draggedTaskId || e.dataTransfer.getData('text/plain');
-                        const dropTime = updateSnapPreview(e.clientY);
-                        hideSnapPreview();
-                        if (id) {
-                            moveTaskToColumn(id, dayKey, null, dropTime);
-                        }
-                    });
-
-                    gridWrap.appendChild(slotEl);
-                }
-
-                // Current Time Indicator Line on Today's Column
-                if (isToday && nowMins >= START_HOUR * 60 && nowMins <= (END_HOUR + 1) * 60) {
-                    const nowTop = ((nowMins - startMins) / 60) * HOUR_HEIGHT;
-                    const nowLine = document.createElement('div');
-                    nowLine.id = 'week-now-line';
-                    nowLine.className = 'now-line';
-                    nowLine.style.top = `${nowTop}px`;
-                    nowLine.innerHTML = `
-                        <span class="absolute right-1 -top-3.5 px-1 py-0.2 rounded bg-rose-500 text-white text-[8px] font-bold shadow">
-                            Now
-                        </span>
-                    `;
-                    gridWrap.appendChild(nowLine);
-                }
-
-                // Compact Positioned Task Blocks along the Vertical Timeline
-                dayTasks.forEach(task => {
-                    const taskStartMins = parseTimeToMinutes(task.time) ?? (9 * 60);
-                    const clampedStart = Math.max(START_HOUR * 60, Math.min(taskStartMins, END_HOUR * 60));
-                    const topPx = ((clampedStart - startMins) / 60) * HOUR_HEIGHT + 1;
-                    const durMins = Math.max(15, Number(task.duration) || 15);
-                    const heightPx = Math.max(30, (durMins / 60) * HOUR_HEIGHT - 2);
-                    const isHappeningNow = isToday && !task.done && nowMins >= taskStartMins && nowMins < (taskStartMins + durMins);
-
-                    const block = document.createElement('div');
-                    block.draggable = true;
-                    block.dataset.taskId = task.id;
-                    block.style.top = `${topPx}px`;
-                    block.style.minHeight = `${heightPx}px`;
-                    block.title = `Click to edit: ${task.title} (${formatDisplayTime(task.time)}, ${task.duration}m)`;
-                    block.className = `task-enter absolute left-11 right-1 z-10 rounded-md px-1.5 py-1 border shadow-sm cursor-pointer active:cursor-grabbing overflow-hidden transition ${
-                        task.done
-                            ? 'opacity-55 bg-slate-100 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'
-                            : isHappeningNow
-                                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-500 ring-1 ring-rose-500/30'
-                                : 'bg-indigo-50/95 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-500/40 hover:border-indigo-400'
-                    }`;
-
-                    block.addEventListener('click', e => {
-                        if (e.target.closest('input, button')) return;
-                        openEditTaskModal(task.id);
-                    });
-
-                    block.addEventListener('dragstart', e => {
-                        draggedTaskId = task.id;
-                        const blockRect = block.getBoundingClientRect();
-                        dragStartOffsetY = typeof e.clientY === 'number' && e.clientY > 0
-                            ? Math.max(0, Math.min(e.clientY - blockRect.top, blockRect.height))
-                            : 0;
-                        e.dataTransfer.setData('text/plain', task.id);
-                        block.classList.add('dragging-card');
-                    });
-                    block.addEventListener('dragend', () => {
-                        draggedTaskId = null;
-                        dragStartOffsetY = 0;
-                        block.classList.remove('dragging-card');
-                        document.querySelectorAll('.snap-preview-line').forEach(el => el.classList.add('hidden'));
-                        document.querySelectorAll('.time-slot-hover').forEach(el => el.classList.remove('time-slot-hover'));
-                    });
-
-                    block.innerHTML = `
-                        <div class="flex items-start justify-between gap-1">
-                            <div class="flex items-start gap-1 min-w-0 flex-1">
-                                <input
-                                    type="checkbox"
-                                    ${task.done ? 'checked' : ''}
-                                    onchange="toggleTask('${task.id}')"
-                                    class="mt-0.5 w-3 h-3 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
-                                />
-                                <div class="min-w-0 flex-1 leading-tight">
-                                    <div class="text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums">
-                                        ${isHappeningNow ? '▶ ' : ''}${formatDisplayTime(task.time)}
-                                    </div>
-                                    <div class="text-[11px] font-bold break-words ${task.done ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}">
-                                        ${escapeHtml(task.title)}
-                                    </div>
-                                </div>
-                            </div>
-                            <button onclick="deleteTask('${task.id}')" title="Delete" class="text-slate-400 hover:text-rose-500 text-[10px] leading-none cursor-pointer shrink-0">✕</button>
-                        </div>
-                        ${isHappeningNow ? `
-                            <div class="mt-1">
-                                <button
-                                    type="button"
-                                    onclick="startTimerForTask('${task.id}')"
-                                    class="px-1.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[9px] font-bold transition cursor-pointer"
-                                >
-                                    ▶ Timer
-                                </button>
-                            </div>
-                        ` : ''}
-                    `;
-
-                    gridWrap.appendChild(block);
-                });
-
-                colEl.appendChild(gridWrap);
-                colEl.appendChild(createQuickAddForm(dayKey, `+ ${dayKey}...`));
-                board.appendChild(colEl);
-            });
-
-            updateNowBanner();
-        }
-
-        function createWeekTaskCard(task, colKey) {
-            const card = document.createElement('div');
-            card.draggable = true;
-            card.dataset.taskId = task.id;
-            card.className = `task-enter rounded-xl p-2.5 border bg-white dark:bg-slate-950 shadow-sm cursor-pointer active:cursor-grabbing transition ${
-                task.done
-                    ? 'opacity-60 border-slate-100 dark:border-slate-800'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-indigo-400'
-            }`;
-
-            card.addEventListener('click', e => {
-                if (e.target.closest('input, select, button')) return;
-                openEditTaskModal(task.id);
-            });
-
-            card.addEventListener('dragstart', e => {
-                draggedTaskId = task.id;
-                const cardRect = card.getBoundingClientRect();
-                dragStartOffsetY = typeof e.clientY === 'number' && e.clientY > 0
-                    ? Math.max(0, Math.min(e.clientY - cardRect.top, cardRect.height))
-                    : 0;
-                e.dataTransfer.setData('text/plain', task.id);
-                card.classList.add('dragging-card');
-            });
-            card.addEventListener('dragend', () => {
-                draggedTaskId = null;
-                dragStartOffsetY = 0;
-                card.classList.remove('dragging-card');
-                document.querySelectorAll('.drag-over-card, .drag-over-col').forEach(el => {
-                    el.classList.remove('drag-over-card', 'drag-over-col');
-                });
-            });
-            card.addEventListener('dragover', e => {
-                e.preventDefault();
-                e.stopPropagation();
-                card.classList.add('drag-over-card');
-            });
-            card.addEventListener('dragleave', () => {
-                card.classList.remove('drag-over-card');
-            });
-            card.addEventListener('drop', e => {
-                e.preventDefault();
-                e.stopPropagation();
-                card.classList.remove('drag-over-card');
-                const id = draggedTaskId || e.dataTransfer.getData('text/plain');
-                if (id && id !== task.id) moveTaskToColumn(id, colKey, task.id, null);
-            });
-
-            const energyBadge = task.energy === 'high'
-                ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">High</span>'
-                : task.energy === 'medium'
-                    ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Med</span>'
-                    : '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">Low</span>';
-
-            const moveOptions = BOARD_COLUMNS.map(c =>
-                `<option value="${c}" ${c === colKey ? 'selected' : ''}>${DAY_FULL_NAMES[c]}</option>`
-            ).join('');
-
-            card.innerHTML = `
-                <div class="flex items-start gap-2">
-                    <input
-                        type="checkbox"
-                        ${task.done ? 'checked' : ''}
-                        onchange="toggleTask('${task.id}')"
-                        class="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
-                    />
-                    <div class="min-w-0 flex-1">
-                        <div class="text-xs font-semibold leading-snug ${task.done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(task.title)}</div>
-                        <div class="flex flex-wrap items-center gap-1 mt-1.5">
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${task.duration}m</span>
-                            ${energyBadge}
-                            ${task.repeatWeekly ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">🔁</span>' : ''}
-                        </div>
-                        <div class="flex items-center justify-between gap-1 mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/70">
-                            <select onchange="moveTaskToColumn('${task.id}', this.value, null, null)" title="Move to day" class="text-[10px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-1 py-0.5 text-slate-600 dark:text-slate-300 cursor-pointer focus:outline-none">
-                                ${moveOptions}
-                            </select>
-                            <button onclick="deleteTask('${task.id}')" title="Delete task" class="text-slate-400 hover:text-rose-500 p-0.5 cursor-pointer">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;
-            return card;
-        }
-
-        function createQuickAddForm(colKey, placeholderText) {
-            const quickForm = document.createElement('form');
-            quickForm.className = 'mt-1.5 flex items-center gap-1 px-1 pb-1';
-            quickForm.innerHTML = `
-                <input type="text" placeholder="${placeholderText}" class="w-full px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
-                <button type="submit" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-indigo-600 hover:text-white dark:bg-slate-800 dark:hover:bg-indigo-600 text-[11px] font-bold transition cursor-pointer">+</button>
-            `;
-            quickForm.addEventListener('submit', e => {
-                e.preventDefault();
-                const inp = quickForm.querySelector('input');
-                const val = inp.value.trim();
-                if (!val) return;
-                const parsed = parseNaturalLanguage(val);
-                const todayShort = getTodayShortDay();
-                const defaultTime = colKey === 'Backlog' ? parsed.time : (parsed.time || '09:00');
-                tasks.push({
-                    id: 'w_' + Date.now() + Math.random().toString(36).slice(2, 6),
-                    title: parsed.title,
-                    time: defaultTime,
-                    duration: parsed.duration,
-                    energy: parsed.energy,
-                    day: colKey === todayShort ? 'Today' : colKey,
-                    weekday: colKey,
-                    order: tasks.filter(t => (t.weekday || 'Backlog') === colKey).length,
-                    done: false,
-                    repeatWeekly: !!parsed.repeatWeekly
-                });
-                saveTasks();
-                renderTasks();
-                renderWeekBoard();
-                showToast(`Added to ${DAY_FULL_NAMES[colKey]}`, '📅');
-            });
-            return quickForm;
-        }
-
-        function moveTaskToColumn(taskId, targetCol, beforeTaskId, newTime) {
-            const task = tasks.find(t => t.id === taskId);
-            if (!task) return;
-
-            const todayShort = getTodayShortDay();
-            task.weekday = targetCol;
-            task.day = targetCol === todayShort ? 'Today' : targetCol;
-            if (newTime) {
-                task.time = newTime;
-            }
-
-            const siblings = tasks
-                .filter(t => (t.weekday || 'Backlog') === targetCol && t.id !== taskId)
-                .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-
-            if (beforeTaskId) {
-                const idx = siblings.findIndex(t => t.id === beforeTaskId);
-                if (idx >= 0) siblings.splice(idx, 0, task);
-                else siblings.push(task);
-            } else {
-                siblings.push(task);
-            }
-
-            siblings.forEach((t, i) => { t.order = i; });
-            saveTasks();
-            renderTasks();
-            renderWeekBoard();
-            showToast(
-                newTime
-                    ? `Moved to ${DAY_FULL_NAMES[targetCol]} at ${formatDisplayTime(newTime)}`
-                    : `Moved to ${DAY_FULL_NAMES[targetCol]}`,
-                '📅'
-            );
-        }
-
-        function autoBalanceWeek() {
-            const unfinished = tasks.filter(t => !t.done);
-            if (unfinished.length === 0) {
-                showToast('No unfinished tasks to balance', '✨');
-                return;
-            }
-            const dayTotals = {};
-            WEEK_DAYS.forEach(d => dayTotals[d] = 0);
-
-            const sorted = [...unfinished].sort((a, b) => (b.duration || 15) - (a.duration || 15));
-            sorted.forEach(t => {
-                let lightestDay = WEEK_DAYS[0];
-                WEEK_DAYS.forEach(d => {
-                    if (dayTotals[d] < dayTotals[lightestDay]) lightestDay = d;
-                });
-                t.weekday = lightestDay;
-                if (!t.time) t.time = '09:00';
-                dayTotals[lightestDay] += (t.duration || 15);
-            });
-
-            WEEK_DAYS.forEach(d => {
-                tasks.filter(t => t.weekday === d).forEach((t, idx) => { t.order = idx; });
-            });
-            saveTasks();
-            renderTasks();
-            renderWeekBoard();
-            showToast('Week auto-balanced evenly across Mon–Sun!', '⚖️');
-        }
-
-        function rolloverOverdueToToday() {
-            const todayShort = getTodayShortDay();
-            let count = 0;
-            tasks.forEach(t => {
-                if (!t.done && (t.weekday === 'Backlog' || !t.weekday)) {
-                    t.weekday = todayShort;
-                    t.day = 'Today';
-                    if (!t.time) t.time = '09:00';
-                    count++;
-                }
-            });
-            saveTasks();
-            renderTasks();
-            renderWeekBoard();
-            showToast(count > 0 ? `Moved ${count} backlog task${count === 1 ? '' : 's'} to ${todayShort}` : 'Backlog is already empty!', '🚀');
-        }
-
-        // --- Edit Schedule Item Modal ---
-        function openEditTaskModal(taskId) {
-            const task = tasks.find(t => t.id === taskId);
-            if (!task) return;
-
-            document.getElementById('edit-task-id').value = task.id;
-            document.getElementById('edit-task-title').value = task.title || '';
-            document.getElementById('edit-task-weekday').value = task.weekday || 'Backlog';
-            document.getElementById('edit-task-time').value = task.time || '09:00';
-            document.getElementById('edit-task-duration').value = Number(task.duration) || 15;
-            document.getElementById('edit-task-energy').value = task.energy || 'medium';
-            const repeatEveryEl = document.getElementById('edit-task-repeat-every');
-            if (repeatEveryEl) repeatEveryEl.value = Number(task.repeatEveryMins) || 0;
-            const repeatUntilEl = document.getElementById('edit-task-repeat-until');
-            if (repeatUntilEl) repeatUntilEl.value = task.repeatUntil || '';
-            document.getElementById('edit-task-done').checked = !!task.done;
-
-            document.getElementById('edit-task-modal').classList.remove('hidden');
-            document.getElementById('edit-task-title').focus();
-        }
-
-        function closeEditTaskModal() {
-            const modal = document.getElementById('edit-task-modal');
-            if (modal) modal.classList.add('hidden');
-        }
-
-        function saveEditedTask(e) {
-            e.preventDefault();
-            const id = document.getElementById('edit-task-id').value;
+        function toggleTask(id, dateKey = '') {
             const task = tasks.find(t => t.id === id);
             if (!task) return;
-
-            const newTitle = document.getElementById('edit-task-title').value.trim();
-            const newWeekday = document.getElementById('edit-task-weekday').value || 'Backlog';
-            const newTime = document.getElementById('edit-task-time').value || '09:00';
-            const newDuration = Math.max(5, parseInt(document.getElementById('edit-task-duration').value, 10) || 15);
-            const newEnergy = document.getElementById('edit-task-energy').value || 'medium';
-            const repeatEveryEl = document.getElementById('edit-task-repeat-every');
-            const newRepeatEvery = repeatEveryEl ? Math.max(0, parseInt(repeatEveryEl.value, 10) || 0) : (Number(task.repeatEveryMins) || 0);
-            const repeatUntilEl = document.getElementById('edit-task-repeat-until');
-            const newRepeatUntil = repeatUntilEl ? (repeatUntilEl.value || '') : (task.repeatUntil || '');
-            const newDone = document.getElementById('edit-task-done').checked;
-
-            const todayShort = getTodayShortDay();
-            task.title = newTitle || task.title;
-            task.weekday = newWeekday;
-            task.day = newWeekday === todayShort ? 'Today' : newWeekday;
-            task.time = newTime;
-            task.duration = newDuration;
-            task.energy = newEnergy;
-            task.repeatEveryMins = newRepeatEvery;
-            task.repeatUntil = newRepeatUntil;
-            task.done = newDone;
-
-            if (newRepeatEvery > 0 && newWeekday !== 'Backlog') {
-                const startMins = parseTimeToMinutes(newTime);
-                const parsedUntilMins = parseTimeToMinutes(newRepeatUntil);
-                const endOfDayMins = parsedUntilMins !== null
-                    ? Math.max(startMins ?? 0, Math.min(23 * 60 + 55, parsedUntilMins))
-                    : (END_HOUR * 60);
-                if (startMins !== null) {
-                    const additions = [];
-                    let cur = startMins + newRepeatEvery;
-                    let idx = 2;
-                    while (cur <= endOfDayMins && idx <= 48) {
-                        const hh = String(Math.floor(cur / 60)).padStart(2, '0');
-                        const mm = String(cur % 60).padStart(2, '0');
-                        additions.push({
-                            ...task,
-                            id: 'rep_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
-                            title: `${task.title} (#${idx})`,
-                            time: `${hh}:${mm}`,
-                            repeatUntil: newRepeatUntil,
-                            done: false
-                        });
-                        cur += newRepeatEvery;
-                        idx++;
-                    }
-                    if (additions.length > 0) {
-                        tasks.push(...additions);
-                    }
-                }
-            }
-
-            saveTasks();
-            renderTasks();
-            renderWeekBoard();
-            closeEditTaskModal();
-            showToast(`Updated "${task.title}"`, '✏️');
-        }
-
-        function deleteTaskFromEditModal() {
-            const id = document.getElementById('edit-task-id').value;
-            closeEditTaskModal();
-            if (id) deleteTask(id);
-        }
-
-        // --- Routine Templates & Customizer ---
-        function updateRoutineCardLabels() {
-            ['morning', 'study', 'eod'].forEach(k => {
-                const countEl = document.getElementById(`routine-count-${k}`);
-                const len = (routines[k] || []).length;
-                if (countEl) countEl.textContent = `${len} task${len === 1 ? '' : 's'}`;
-            });
-        }
-
-        function loadRoutine(key) {
-            const list = routines[key];
-            if (!list || list.length === 0) return;
-            const todayShort = getTodayShortDay();
-            let addedCount = 0;
-
-            list.forEach((item, i) => {
-                const rec = item.recurrence || (item.repeatWeekly ? 'daily' : 'once');
-                const recDays = Array.isArray(item.recurrenceDays) ? item.recurrenceDays : [];
-                const created = createRecurringInstances({
-                    title: item.title,
-                    time: item.time || '09:00',
-                    duration: Number(item.duration) || 10,
-                    energy: item.energy || 'low',
-                    day: item.day || 'Today',
-                    done: false
-                }, todayShort, rec, recDays);
-                created.forEach((c, idx) => { c.order = (c.order || 0) + i + idx; });
-                tasks.push(...created);
-                addedCount += created.length;
-            });
-
-            saveTasks();
-            renderTasks();
-            renderWeekBoard();
-            const labels = { morning: 'Morning Reset', study: 'Study Sprint', eod: 'End-of-Day Wrap' };
-            showToast(`Loaded "${labels[key]}" (${addedCount} task${addedCount === 1 ? '' : 's'})!`, '📋');
-        }
-
-        function openRoutineCustomizer(key) {
-            editingRoutineKey = key;
-            draftRoutineSteps = JSON.parse(JSON.stringify(routines[key] || []));
-
-            ['morning', 'study', 'eod'].forEach(k => {
-                const tab = document.getElementById(`rtab-${k}`);
-                if (!tab) return;
-                tab.className = k === key
-                    ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
-                    : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
-            });
-
-            renderRoutineEditorRows();
-            document.getElementById('routine-modal').classList.remove('hidden');
-        }
-
-        function closeRoutineCustomizer() {
-            document.getElementById('routine-modal').classList.add('hidden');
-        }
-
-        function renderRoutineEditorRows() {
-            const container = document.getElementById('routine-editor-list');
-            if (!container) return;
-
-            if (draftRoutineSteps.length === 0) {
-                container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">No steps yet. Click "+ Add Step to Routine" below.</div>`;
-                return;
-            }
-
-            container.innerHTML = draftRoutineSteps.map((step, idx) => `
-                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <input
-                            type="text"
-                            value="${escapeHtml(step.title || '')}"
-                            oninput="draftRoutineSteps[${idx}].title = this.value"
-                            placeholder="Routine step title..."
-                            class="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
-                        />
-                        <button type="button" onclick="removeRoutineStepRow(${idx})" title="Remove step" class="px-2 py-1 text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg cursor-pointer">✕</button>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <input
-                            type="time"
-                            value="${step.time || '09:00'}"
-                            onchange="draftRoutineSteps[${idx}].time = this.value"
-                            class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs tabular-nums"
-                        />
-                        <input
-                            type="number"
-                            min="1"
-                            max="240"
-                            value="${step.duration || 10}"
-                            onchange="draftRoutineSteps[${idx}].duration = parseInt(this.value, 10) || 10"
-                            class="w-16 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs tabular-nums"
-                        />
-                        <span class="text-[11px] text-slate-400">min</span>
-                        <select
-                            onchange="draftRoutineSteps[${idx}].energy = this.value"
-                            class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs cursor-pointer"
-                        >
-                            <option value="high" ${step.energy === 'high' ? 'selected' : ''}>High</option>
-                            <option value="medium" ${step.energy === 'medium' ? 'selected' : ''}>Medium</option>
-                            <option value="low" ${(!step.energy || step.energy === 'low') ? 'selected' : ''}>Low</option>
-                        </select>
-                        <select
-                            onchange="draftRoutineSteps[${idx}].recurrence = this.value; if (!draftRoutineSteps[${idx}].recurrenceDays || draftRoutineSteps[${idx}].recurrenceDays.length === 0) draftRoutineSteps[${idx}].recurrenceDays = ['Mon','Wed','Fri']; renderRoutineEditorRows();"
-                            class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs cursor-pointer"
-                        >
-                            <option value="once" ${(!step.recurrence || step.recurrence === 'once') && !step.repeatWeekly ? 'selected' : ''}>Once</option>
-                            <option value="daily" ${step.recurrence === 'daily' || step.repeatWeekly ? 'selected' : ''}>Every Day</option>
-                            <option value="custom" ${step.recurrence === 'custom' ? 'selected' : ''}>Specific Days</option>
-                        </select>
-                    </div>
-                    ${step.recurrence === 'custom' ? `
-                        <div class="flex flex-wrap items-center gap-1 pt-1">
-                            ${WEEK_DAYS.map(d => {
-                                const active = (step.recurrenceDays || []).includes(d);
-                                return `<button type="button" onclick="toggleRoutineStepDay(${idx}, '${d}')" class="px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${active ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${d}</button>`;
-                            }).join('')}
-                        </div>
-                    ` : ''}
-                </div>
-            `).join('');
-        }
-
-        function toggleRoutineStepDay(stepIdx, day) {
-            const current = Array.isArray(draftRoutineSteps[stepIdx].recurrenceDays)
-                ? [...draftRoutineSteps[stepIdx].recurrenceDays]
-                : [];
-            if (current.includes(day)) {
-                draftRoutineSteps[stepIdx].recurrenceDays = current.filter(d => d !== day);
+            if (dateKey) {
+                if (!task.doneDates || typeof task.doneDates !== 'object') task.doneDates = {};
+                task.doneDates[dateKey] = !isTaskDoneOnDate(task, dateKey);
             } else {
-                current.push(day);
-                draftRoutineSteps[stepIdx].recurrenceDays = WEEK_DAYS.filter(d => current.includes(d));
+                const todayKey = toISODateKey(new Date());
+                task.done = !task.done;
+                if (!task.doneDates || typeof task.doneDates !== 'object') task.doneDates = {};
+                task.doneDates[todayKey] = task.done;
             }
-            renderRoutineEditorRows();
-        }
-
-        function addRoutineStepRow() {
-            draftRoutineSteps.push({
-                title: 'New routine step',
-                time: '09:00',
-                duration: 10,
-                energy: 'medium',
-                day: 'Today',
-                recurrence: 'once',
-                recurrenceDays: [],
-                repeatWeekly: false
-            });
-            renderRoutineEditorRows();
-        }
-
-        function removeRoutineStepRow(idx) {
-            draftRoutineSteps.splice(idx, 1);
-            renderRoutineEditorRows();
-        }
-
-        function saveRoutineCustomizer() {
-            routines[editingRoutineKey] = draftRoutineSteps
-                .map(s => {
-                    const rec = s.recurrence || (s.repeatWeekly ? 'daily' : 'once');
-                    const days = rec === 'custom'
-                        ? (Array.isArray(s.recurrenceDays) && s.recurrenceDays.length > 0 ? s.recurrenceDays : [getTodayShortDay()])
-                        : (rec === 'daily' ? [...WEEK_DAYS] : []);
-                    return {
-                        title: (s.title || '').trim() || 'Untitled step',
-                        time: s.time || '09:00',
-                        duration: Math.max(1, Number(s.duration) || 10),
-                        energy: s.energy || 'low',
-                        day: 'Today',
-                        recurrence: rec,
-                        recurrenceDays: days,
-                        repeatWeekly: rec !== 'once'
-                    };
-                });
-
-            try {
-                writeStorage(STORAGE_ROUTINES, JSON.stringify(routines));
-            } catch (e) {
-                showToast('Could not save custom routine', '⚠️');
-            }
-
-            updateRoutineCardLabels();
-            closeRoutineCustomizer();
-            showToast('Routine saved!', '💾');
-        }
-
-        // --- 2-Minute End-of-Day Rollover Modal ---
-        function openRolloverModal() {
-            const modal = document.getElementById('rollover-modal');
-            const summary = document.getElementById('rollover-summary');
-            if (!modal || !summary) return;
-
-            const doneCount = tasks.filter(t => t.done).length;
-            const leftoverTasks = tasks.filter(t => !t.done);
-            const weeklyCount = tasks.filter(t => t.repeatWeekly || (t.recurrence && t.recurrence !== 'once')).length;
-
-            summary.innerHTML = `
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-slate-600 dark:text-slate-300">Completed today:</span>
-                    <span class="font-bold text-emerald-600 dark:text-emerald-400">${doneCount}</span>
-                </div>
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-slate-600 dark:text-slate-300">Leftover tasks:</span>
-                    <span class="font-bold text-amber-600 dark:text-amber-400">${leftoverTasks.length}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-slate-600 dark:text-slate-300">Recurring items:</span>
-                    <span class="font-bold text-indigo-600 dark:text-indigo-400">${weeklyCount}</span>
-                </div>
-            `;
-            modal.classList.remove('hidden');
-        }
-
-        function closeRolloverModal() {
-            const modal = document.getElementById('rollover-modal');
-            if (modal) modal.classList.add('hidden');
-        }
-
-        function rolloverToTomorrow() {
-            const todayShort = getTodayShortDay();
-            const tomorrowShort = WEEK_DAYS[(WEEK_DAYS.indexOf(todayShort) + 1) % 7];
-            const weeklyItems = tasks.filter(t => t.repeatWeekly || (t.recurrence && t.recurrence !== 'once'));
-
-            const nextTasks = tasks
-                .filter(t => !t.done)
-                .map(t => ({
-                    ...t,
-                    day: 'Tomorrow',
-                    weekday: tomorrowShort
-                }));
-
-            // Keep recurring items present across the week
-            weeklyItems.forEach((w, idx) => {
-                const alreadyIncluded = nextTasks.some(nt => nt.id === w.id);
-                if (!alreadyIncluded) {
-                    nextTasks.push({
-                        ...w,
-                        id: 'wk_' + Date.now() + '_' + idx,
-                        done: false,
-                        day: 'Today',
-                        weekday: w.weekday || todayShort
-                    });
-                }
-            });
-
-            tasks = nextTasks;
             saveTasks();
             renderTasks();
             renderWeekBoard();
-            closeRolloverModal();
-            showToast(`Wrapped day & kept ${weeklyItems.length} recurring item${weeklyItems.length === 1 ? '' : 's'}`, '🌙');
-        }
-
-        function clearAllTasks() {
-            tasks = [];
-            saveTasks();
-            renderTasks();
-            renderWeekBoard();
-            closeRolloverModal();
-            showToast('All tasks cleared for a fresh start!', '✨');
-        }
-
-        // --- Full-Month Calendar & One-Time Events ---
-        function toISODateKey(dateObj) {
-            const y = dateObj.getFullYear();
-            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-            const d = String(dateObj.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
-        }
-
-        function saveCalendarEvents() {
-            try {
-                writeStorage(STORAGE_EVENTS, JSON.stringify(calendarEvents));
-            } catch (e) {
-                showToast('Could not save calendar events', '⚠️');
-            }
-        }
-
-        function changeCalendarMonth(delta) {
-            calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + delta, 1);
             renderCalendar();
         }
 
@@ -3099,6 +1764,19 @@
         function selectCalendarDate(dateStr) {
             selectedCalendarDateStr = dateStr;
             renderCalendar();
+        }
+
+        function getShortDayFromDate(dateObj) {
+            const idx = dateObj.getDay(); // 0=Sun..6=Sat
+            return idx === 0 ? 'Sun' : WEEK_DAYS[idx - 1];
+        }
+
+        function getWeeklyTasksForDate(dateObj) {
+            const shortDay = getShortDayFromDate(dateObj);
+            const dateKey = toISODateKey(dateObj);
+            return tasks
+                .filter(t => t.weekday === shortDay && !isTaskSkippedOnDate(t, dateKey))
+                .sort((a, b) => (parseTimeToMinutes(a.time) ?? 9999) - (parseTimeToMinutes(b.time) ?? 9999));
         }
 
         function renderCalendar() {
@@ -3137,26 +1815,48 @@
                 const dayEvents = calendarEvents
                     .filter(ev => ev.date === key)
                     .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+                const dayWeeklyTasks = getWeeklyTasksForDate(dateObj);
 
-                const eventPills = dayEvents.slice(0, 2).map(ev => `
-                    <div
-                        onclick="event.stopPropagation(); openEventModal('${key}', '${ev.id}')"
-                        class="truncate px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-500/30 cursor-pointer"
-                        title="${escapeHtml(ev.title)}${ev.time ? ' • ' + formatDisplayTime(ev.time) : ''}"
-                    >
-                        ${ev.time ? `${formatDisplayTime(ev.time)} ` : ''}${escapeHtml(ev.title)}
-                    </div>
-                `).join('');
+                const combinedItems = [
+                    ...dayEvents.map(ev => ({ type: 'event', time: ev.time || '', item: ev })),
+                    ...dayWeeklyTasks.map(t => ({ type: 'weekly', time: t.time || '', item: t }))
+                ].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
 
-                const extraCount = dayEvents.length > 2
-                    ? `<div class="text-[9px] font-semibold text-slate-400 px-1">+${dayEvents.length - 2} more</div>`
+                const itemPills = combinedItems.slice(0, 3).map(entry => {
+                    if (entry.type === 'event') {
+                        const ev = entry.item;
+                        return `
+                            <div
+                                onclick="event.stopPropagation(); openEventModal('${key}', '${ev.id}')"
+                                class="truncate px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-500/30 cursor-pointer"
+                                title="One-time event: ${escapeHtml(ev.title)}${ev.time ? ' • ' + formatDisplayTime(ev.time) : ''}"
+                            >
+                                ${ev.time ? `${formatDisplayTime(ev.time)} ` : ''}${escapeHtml(ev.title)}
+                            </div>
+                        `;
+                    }
+                    const t = entry.item;
+                    const doneOnThisDay = isTaskDoneOnDate(t, key);
+                    return `
+                        <div
+                            onclick="event.stopPropagation(); openEditTaskModal('${t.id}')"
+                            class="truncate px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 cursor-pointer ${doneOnThisDay ? 'line-through opacity-60' : ''}"
+                            title="Weekly item: ${escapeHtml(t.title)}${t.time ? ' • ' + formatDisplayTime(t.time) : ''}"
+                        >
+                            ${t.time ? `${formatDisplayTime(t.time)} ` : ''}${escapeHtml(t.title)}
+                        </div>
+                    `;
+                }).join('');
+
+                const extraCount = combinedItems.length > 3
+                    ? `<div class="text-[9px] font-semibold text-slate-400 px-1">+${combinedItems.length - 3} more</div>`
                     : '';
 
                 return `
                     <button
                         type="button"
                         onclick="selectCalendarDate('${key}')"
-                        class="min-h-[78px] sm:min-h-[92px] p-1.5 rounded-xl border text-left flex flex-col gap-1 transition cursor-pointer ${
+                        class="min-h-[82px] sm:min-h-[96px] p-1.5 rounded-xl border text-left flex flex-col gap-1 transition cursor-pointer ${
                             isSelected
                                 ? 'border-indigo-500 ring-2 ring-indigo-500/25 bg-indigo-50/40 dark:bg-indigo-950/30'
                                 : inMonth
@@ -3172,10 +1872,10 @@
                                         ? 'text-slate-800 dark:text-slate-100'
                                         : 'text-slate-400'
                             }">${dateObj.getDate()}</span>
-                            ${dayEvents.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>` : ''}
+                            ${dayEvents.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>` : (dayWeeklyTasks.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>` : '')}
                         </div>
                         <div class="flex flex-col gap-0.5 w-full overflow-hidden">
-                            ${eventPills}
+                            ${itemPills}
                             ${extraCount}
                         </div>
                     </button>
@@ -3192,32 +1892,76 @@
 
             const parts = (selectedCalendarDateStr || toISODateKey(new Date())).split('-').map(Number);
             const displayDate = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
-            labelEl.textContent = `Events for ${displayDate.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}`;
+            labelEl.textContent = `Schedule for ${displayDate.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}`;
 
             const dayEvents = calendarEvents
                 .filter(ev => ev.date === selectedCalendarDateStr)
                 .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+            const dayWeeklyTasks = getWeeklyTasksForDate(displayDate);
 
-            if (dayEvents.length === 0) {
-                listEl.innerHTML = `<div class="text-xs text-slate-400 py-2">No one-time events scheduled for this day yet.</div>`;
+            if (dayEvents.length === 0 && dayWeeklyTasks.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-slate-400 py-2">No events or weekly items scheduled for this day yet.</div>`;
                 return;
             }
 
-            listEl.innerHTML = dayEvents.map(ev => `
-                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            const eventRows = dayEvents.map(ev => `
+                <div
+                    onclick="openEventModal('${selectedCalendarDateStr}', '${ev.id}')"
+                    class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-indigo-200 dark:border-indigo-500/30 hover:border-indigo-400 transition cursor-pointer"
+                >
                     <div class="min-w-0 flex-1">
-                        <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(ev.title)}</div>
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400">
-                            ${ev.time ? `<span class="font-semibold text-indigo-600 dark:text-indigo-400">${formatDisplayTime(ev.time)}</span>` : 'All day'}
-                            ${ev.notes ? ` • ${escapeHtml(ev.notes)}` : ''}
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">One-time</span>
+                            <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(ev.title)}</div>
+                        </div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            <span class="font-semibold text-indigo-600 dark:text-indigo-300">${ev.time ? formatDisplayTime(ev.time) : 'All day'}</span>
+                            ${ev.notes ? `<span> • ${escapeHtml(ev.notes)}</span>` : ''}
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="openEventModal('${ev.date}', '${ev.id}')" class="px-2 py-1 rounded-lg bg-slate-200/70 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold cursor-pointer">Edit</button>
-                        <button type="button" onclick="deleteCalendarEvent('${ev.id}')" class="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-[11px] font-semibold cursor-pointer">✕</button>
+                        <button type="button" onclick="event.stopPropagation(); openEventModal('${selectedCalendarDateStr}', '${ev.id}')" class="px-2 py-1 rounded-lg bg-slate-200/70 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold cursor-pointer">Edit</button>
+                        <button type="button" onclick="event.stopPropagation(); deleteCalendarEvent('${ev.id}')" title="Delete event" class="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-[11px] font-semibold cursor-pointer">✕</button>
                     </div>
                 </div>
             `).join('');
+
+            const weeklyRows = dayWeeklyTasks.map(t => {
+                const doneOnThisDay = isTaskDoneOnDate(t, selectedCalendarDateStr);
+                return `
+                <div
+                    onclick="openEditTaskModal('${t.id}')"
+                    class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/30 hover:border-emerald-400 transition cursor-pointer"
+                >
+                    <div class="flex items-start gap-2 min-w-0 flex-1">
+                        <input
+                            type="checkbox"
+                            ${doneOnThisDay ? 'checked' : ''}
+                            onclick="event.stopPropagation()"
+                            onchange="toggleTask('${t.id}', '${selectedCalendarDateStr}')"
+                            class="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+                        />
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200">Weekly</span>
+                                <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate ${doneOnThisDay ? 'line-through opacity-60' : ''}">${escapeHtml(t.title)}</div>
+                            </div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                <span class="font-semibold text-emerald-700 dark:text-emerald-300">${formatDisplayTime(t.time)}</span>
+                                <span> • ${t.duration}m</span>
+                                ${formatRecurrenceBadge(t) ? ` • ${formatRecurrenceBadge(t)}` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="event.stopPropagation(); switchView('week')" class="px-2 py-1 rounded-lg bg-slate-200/70 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold cursor-pointer">Schedule</button>
+                        <button type="button" onclick="event.stopPropagation(); skipTaskOnDate('${t.id}', '${selectedCalendarDateStr}')" title="Remove from this date only" class="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-[11px] font-semibold cursor-pointer">✕</button>
+                    </div>
+                </div>
+            `;
+            }).join('');
+
+            listEl.innerHTML = eventRows + weeklyRows;
         }
 
         function openEventModal(dateStr = '', eventId = '') {
@@ -3309,6 +2053,307 @@
             const id = document.getElementById('event-id').value;
             closeEventModal();
             if (id) deleteCalendarEvent(id);
+        }
+
+        // --- Edit Task Modal (Today Hub, Weekly Schedule, Calendar) ---
+        function openEditTaskModal(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            const modal = document.getElementById('edit-task-modal');
+            if (!task || !modal) return;
+            document.getElementById('edit-task-id').value = task.id;
+            document.getElementById('edit-task-title').value = task.title || '';
+            document.getElementById('edit-task-weekday').value = task.weekday || 'Backlog';
+            document.getElementById('edit-task-time').value = task.time || '09:00';
+            document.getElementById('edit-task-duration').value = task.duration || 15;
+            document.getElementById('edit-task-energy').value = task.energy || 'medium';
+            document.getElementById('edit-task-repeat-every').value = Number(task.repeatEveryMins) > 0 ? Number(task.repeatEveryMins) : '';
+            document.getElementById('edit-task-repeat-until').value = task.repeatUntil || '';
+            modal.classList.remove('hidden');
+            document.getElementById('edit-task-title').focus();
+        }
+
+        function closeEditTaskModal() {
+            const modal = document.getElementById('edit-task-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function saveEditedTask(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-task-id').value;
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            const title = document.getElementById('edit-task-title').value.trim();
+            if (!title) return;
+
+            const weekday = document.getElementById('edit-task-weekday').value || 'Backlog';
+            const time = document.getElementById('edit-task-time').value || '09:00';
+            const duration = Math.max(1, parseInt(document.getElementById('edit-task-duration').value, 10) || 15);
+            const energy = document.getElementById('edit-task-energy').value || 'medium';
+            const repeatEveryMins = Math.max(0, parseInt(document.getElementById('edit-task-repeat-every').value, 10) || 0);
+            const repeatUntil = document.getElementById('edit-task-repeat-until').value || '';
+
+            task.title = title;
+            task.weekday = weekday;
+            task.day = weekday === getTodayShortDay() ? 'Today' : weekday;
+            task.time = time;
+            task.duration = duration;
+            task.energy = energy;
+            task.repeatEveryMins = repeatEveryMins;
+            task.repeatUntil = repeatUntil;
+
+            saveTasks();
+            closeEditTaskModal();
+            renderTasks();
+            renderWeekBoard();
+            renderCalendar();
+            showToast(`Updated "${task.title}"`, '✅');
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            renderCalendar();
+            showToast('Task deleted', '🗑️');
+        }
+
+        function deleteTaskFromEditModal() {
+            const id = document.getElementById('edit-task-id').value;
+            closeEditTaskModal();
+            if (id) deleteTask(id);
+        }
+
+        // --- Calendar & Time Utilities ---
+        function toISODateKey(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function saveCalendarEvents() {
+            try {
+                writeStorage(STORAGE_EVENTS, JSON.stringify(calendarEvents));
+            } catch (e) {
+                showToast('Could not save calendar events', '⚠️');
+            }
+        }
+
+        function parseTimeToMinutes(hhmm) {
+            if (!hhmm || typeof hhmm !== 'string' || !hhmm.includes(':')) return null;
+            const [hStr, mStr] = hhmm.split(':');
+            const h = parseInt(hStr, 10);
+            const m = parseInt(mStr, 10);
+            if (Number.isNaN(h) || Number.isNaN(m)) return null;
+            return h * 60 + m;
+        }
+
+        function isTaskHappeningNow(task, nowMins) {
+            const start = parseTimeToMinutes(task.time);
+            if (start === null) return false;
+            const dur = Math.max(1, parseInt(task.duration, 10) || 15);
+            return nowMins >= start && nowMins < start + dur;
+        }
+
+        function changeCalendarMonth(delta) {
+            calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + delta, 1);
+            renderCalendar();
+        }
+
+        // --- Focus Timer Functions ---
+        function syncTimerLabels() {
+            const focusLabel = document.getElementById('focus-tab-label');
+            const breakLabel = document.getElementById('break-tab-label');
+            if (focusLabel) focusLabel.textContent = `${timerConfig.focusMins}m`;
+            if (breakLabel) breakLabel.textContent = `${timerConfig.breakMins}m`;
+        }
+
+        function updateNotificationStatusUI() {
+            const statusEl = document.getElementById('notif-status-text');
+            const btn = document.getElementById('notif-enable-btn');
+            if (!statusEl || !btn) return;
+            if (!('Notification' in window)) {
+                statusEl.textContent = 'Browser alerts unavailable';
+                btn.classList.add('hidden');
+            } else if (Notification.permission === 'granted') {
+                statusEl.textContent = 'Tab alerts: Enabled ✅';
+                btn.classList.add('hidden');
+            } else if (Notification.permission === 'denied') {
+                statusEl.textContent = 'Tab alerts: Blocked in browser';
+                btn.classList.add('hidden');
+            } else {
+                statusEl.textContent = 'Alerts when on another tab:';
+                btn.classList.remove('hidden');
+            }
+        }
+
+        function requestTimerNotificationPermission() {
+            if (!('Notification' in window)) return;
+            Notification.requestPermission().then(() => updateNotificationStatusUI()).catch(() => {});
+        }
+
+        function stopTitleFlash() {
+            if (titleFlashInterval) {
+                clearInterval(titleFlashInterval);
+                titleFlashInterval = null;
+                document.title = baseDocumentTitle;
+            }
+        }
+
+        function triggerTimerRingAlert(message) {
+            const banner = document.getElementById('timer-ring-alert');
+            const msgEl = document.getElementById('timer-ring-alert-msg');
+            if (msgEl) msgEl.textContent = message;
+            if (banner) banner.classList.remove('hidden');
+            if (document.hidden && !titleFlashInterval) {
+                let flip = false;
+                titleFlashInterval = setInterval(() => {
+                    document.title = flip ? `🔔 ${message}` : baseDocumentTitle;
+                    flip = !flip;
+                }, 1000);
+            }
+            try {
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    new Notification('TimeSaver Hub', { body: message });
+                }
+            } catch (e) {}
+            showToast(message, '🔔');
+        }
+
+        function stopTimerRingAlert() {
+            const banner = document.getElementById('timer-ring-alert');
+            if (banner) banner.classList.add('hidden');
+            stopTitleFlash();
+        }
+
+        function updateTimerUI() {
+            const disp = document.getElementById('timer-display');
+            const startBtn = document.getElementById('timer-start-btn');
+            const statusEl = document.getElementById('timer-status');
+            if (disp) {
+                const mins = Math.floor(Math.max(0, timerSeconds) / 60);
+                const secs = Math.max(0, timerSeconds) % 60;
+                disp.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+            if (startBtn) startBtn.textContent = timerInterval ? 'Pause' : 'Start';
+            if (statusEl) {
+                statusEl.textContent = timerInterval
+                    ? (timerMode === 'focus' ? 'Focusing...' : 'Taking a break...')
+                    : 'Ready for a distraction-free sprint';
+            }
+        }
+
+        function updateTimerDurations() {
+            const focusInp = document.getElementById('focus-minutes-input');
+            const breakInp = document.getElementById('break-minutes-input');
+            timerConfig.focusMins = Math.min(180, Math.max(1, parseInt(focusInp?.value, 10) || 25));
+            timerConfig.breakMins = Math.min(90, Math.max(1, parseInt(breakInp?.value, 10) || 5));
+            writeStorage(STORAGE_TIMER_CONFIG, JSON.stringify(timerConfig));
+            syncTimerLabels();
+            if (!timerInterval) {
+                timerSeconds = (timerMode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
+                updateTimerUI();
+            }
+        }
+
+        function setTimerMode(mode) {
+            timerMode = mode;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            timerSeconds = (mode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
+            const focusBtn = document.getElementById('mode-focus');
+            const breakBtn = document.getElementById('mode-break');
+            const activeCls = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer';
+            const idleCls = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
+            if (focusBtn) focusBtn.className = mode === 'focus' ? activeCls : idleCls;
+            if (breakBtn) breakBtn.className = mode === 'break' ? activeCls : idleCls;
+            updateTimerUI();
+        }
+
+        function toggleTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                updateTimerUI();
+                return;
+            }
+            timerEndTimestamp = Date.now() + timerSeconds * 1000;
+            timerInterval = setInterval(() => {
+                timerSeconds = Math.max(0, Math.round((timerEndTimestamp - Date.now()) / 1000));
+                updateTimerUI();
+                if (timerSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    triggerTimerRingAlert(timerMode === 'focus' ? 'Focus session complete!' : 'Break finished! Back to focus.');
+                }
+            }, 500);
+            updateTimerUI();
+        }
+
+        function resetTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            timerSeconds = (timerMode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
+            updateTimerUI();
+        }
+
+        function updateRoutineCardLabels() {
+            ['morning', 'study', 'eod'].forEach(key => {
+                const countEl = document.getElementById(`routine-count-${key}`);
+                if (countEl && Array.isArray(routines[key])) {
+                    countEl.textContent = `${routines[key].length} tasks`;
+                }
+            });
+        }
+
+        function updateNowBanner() {
+            const clockEl = document.getElementById('live-clock-badge');
+            const whatEl = document.getElementById('now-what-to-do');
+            const now = new Date();
+            if (clockEl) {
+                clockEl.textContent = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+            }
+            if (whatEl) {
+                const nowMins = now.getHours() * 60 + now.getMinutes();
+                const todayShort = getTodayShortDay();
+                const current = tasks.find(t => t.weekday === todayShort && !t.done && isTaskHappeningNow(t, nowMins));
+                whatEl.textContent = current ? `${current.title} (${formatDisplayTime(current.time)})` : 'No active task right now — free window!';
+            }
+        }
+
+        function renderWeekBoard() {
+            const board = document.getElementById('week-board');
+            if (!board) return;
+            const search = (document.getElementById('week-search')?.value || '').trim().toLowerCase();
+            board.innerHTML = BOARD_COLUMNS.map(col => {
+                const colTasks = tasks
+                    .filter(t => (t.weekday || 'Backlog') === col && (!search || t.title.toLowerCase().includes(search)))
+                    .sort((a, b) => (parseTimeToMinutes(a.time) ?? 9999) - (parseTimeToMinutes(b.time) ?? 9999));
+                const cards = colTasks.map(t => `
+                    <div
+                        onclick="openEditTaskModal('${t.id}')"
+                        class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-xs transition cursor-pointer ${t.done ? 'opacity-60 line-through' : ''}"
+                    >
+                        <div class="font-bold text-[10px] text-indigo-600 dark:text-indigo-400 tabular-nums">${formatDisplayTime(t.time)} • ${t.duration}m</div>
+                        <div class="font-semibold truncate mt-0.5">${escapeHtml(t.title)}</div>
+                    </div>
+                `).join('');
+                return `
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2 min-h-[260px]">
+                        <div class="flex items-center justify-between text-xs font-bold pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span>${DAY_FULL_NAMES[col] || col}</span>
+                            <span class="text-[10px] text-slate-400">${colTasks.length}</span>
+                        </div>
+                        <div class="flex flex-col gap-1.5">${cards || '<span class="text-[10px] text-slate-400 italic">Empty</span>'}</div>
+                    </div>
+                `;
+            }).join('');
         }
     </script>
 </body>
