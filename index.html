@@ -906,6 +906,7 @@
         let baseDocumentTitle = 'TimeSaver Hub';
         let titleFlashInterval = null;
         let chimeLoopInterval = null;
+        const notifiedTaskKeys = new Set();
 
         // --- Initialization ---
         let _appInitialized = false;
@@ -1008,8 +1009,10 @@
             // Keep current-time indicator & "what to do right now" updated every 30s
             setInterval(() => {
                 updateNowBanner();
+                checkUpcomingTaskNotifications();
                 if (activeView === 'week') renderWeekBoard();
             }, 30000);
+            checkUpcomingTaskNotifications();
         }
 
         document.addEventListener('DOMContentLoaded', initApp);
@@ -2599,38 +2602,66 @@
             }
         }
 
+        function checkUpcomingTaskNotifications() {
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const todayShort = getTodayShortDay();
+            const todayKey = toISODateKey(now);
+
+            tasks.forEach(task => {
+                if (task.done || task.weekday !== todayShort || task.day === 'Tomorrow') return;
+                if (isTaskSkippedOnDate(task, todayKey) || isTaskDoneOnDate(task, todayKey)) return;
+
+                const startMins = parseTimeToMinutes(task.time);
+                if (startMins === null) return;
+
+                // Notify when current time hits the task's scheduled start minute
+                if (nowMins === startMins) {
+                    const notifyKey = `${todayKey}_${task.id}_${task.time}`;
+                    if (notifiedTaskKeys.has(notifyKey)) return;
+                    notifiedTaskKeys.add(notifyKey);
+
+                    const msg = `Time for: ${task.title} (${formatDisplayTime(task.time)})`;
+                    triggerTimerRingAlert(msg);
+                }
+            });
+        }
+
         function renderWeekBoard() {
             const board = document.getElementById('week-board');
             if (!board) return;
-            const search = (document.getElementById('week-search')?.value || '').trim().toLowerCase();
-            const now = new Date();
+
+            const query = (document.getElementById('week-search')?.value || '').trim().toLowerCase();
             const todayShort = getTodayShortDay();
+            const now = new Date();
             const nowMins = now.getHours() * 60 + now.getMinutes();
-            const totalHours = END_HOUR - START_HOUR;
-            const timelineHeight = totalHours * HOUR_HEIGHT;
+            const timelineHeight = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
 
             board.innerHTML = BOARD_COLUMNS.map(col => {
                 const colTasks = tasks
-                    .filter(t => (t.weekday || 'Backlog') === col && (!search || t.title.toLowerCase().includes(search)))
+                    .filter(t => (t.weekday || 'Backlog') === col)
+                    .filter(t => !query || t.title.toLowerCase().includes(query))
                     .sort((a, b) => (parseTimeToMinutes(a.time) ?? 9999) - (parseTimeToMinutes(b.time) ?? 9999));
 
                 if (col === 'Backlog') {
-                    const cards = colTasks.map(t => `
-                        <div
-                            onclick="openEditTaskModal('${t.id}')"
-                            class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-xs transition cursor-pointer ${t.done ? 'opacity-60 line-through' : ''}"
-                        >
-                            <div class="font-bold text-[10px] text-indigo-600 dark:text-indigo-400 tabular-nums">${formatDisplayTime(t.time)} • ${t.duration}m</div>
-                            <div class="font-semibold truncate mt-0.5">${escapeHtml(t.title)}</div>
-                        </div>
-                    `).join('');
+                    const backlogHtml = colTasks.length === 0
+                        ? `<div class="text-[11px] text-slate-400 text-center py-6">No unscheduled tasks</div>`
+                        : colTasks.map(t => `
+                            <div
+                                onclick="openEditTaskModal('${t.id}')"
+                                class="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-xs transition cursor-pointer ${t.done ? 'opacity-55 line-through' : ''}"
+                            >
+                                <div class="font-semibold truncate">${escapeHtml(t.title)}</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">${t.duration}m • ${t.energy}</div>
+                            </div>
+                        `).join('');
                     return `
-                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2 min-h-[260px]">
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 flex flex-col gap-2">
                             <div class="flex items-center justify-between text-xs font-bold pb-1.5 border-b border-slate-100 dark:border-slate-800">
                                 <span>${DAY_FULL_NAMES[col] || col}</span>
                                 <span class="text-[10px] text-slate-400">${colTasks.length}</span>
                             </div>
-                            <div class="flex flex-col gap-1.5">${cards || '<span class="text-[10px] text-slate-400 italic">Empty</span>'}</div>
+                            <div class="space-y-1.5">${backlogHtml}</div>
                         </div>
                     `;
                 }
