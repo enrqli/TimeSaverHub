@@ -2206,6 +2206,7 @@
             const disp = document.getElementById('timer-display');
             const startBtn = document.getElementById('timer-start-btn');
             const statusEl = document.getElementById('timer-status');
+            const sessionInfoEl = document.getElementById('active-task-session-info');
             if (disp) {
                 const mins = Math.floor(Math.max(0, timerSeconds) / 60);
                 const secs = Math.max(0, timerSeconds) % 60;
@@ -2213,10 +2214,69 @@
             }
             if (startBtn) startBtn.textContent = timerInterval ? 'Pause' : 'Start';
             if (statusEl) {
-                statusEl.textContent = timerInterval
-                    ? (timerMode === 'focus' ? 'Focusing...' : 'Taking a break...')
-                    : 'Ready for a distraction-free sprint';
+                if (timerInterval) {
+                    statusEl.textContent = timerMode === 'focus'
+                        ? (activeTaskSessionTitle ? `Focusing: ${activeTaskSessionTitle}` : 'Focusing...')
+                        : 'Taking a 5m break...';
+                } else {
+                    statusEl.textContent = activeTaskSessionTitle
+                        ? `Paused: ${activeTaskSessionTitle}`
+                        : 'Ready for a distraction-free sprint';
+                }
             }
+            if (sessionInfoEl) {
+                if (activeTaskSessionQueue.length > 0 && activeTaskSessionIndex < activeTaskSessionQueue.length) {
+                    const currentBlock = activeTaskSessionQueue[activeTaskSessionIndex];
+                    sessionInfoEl.textContent = `Block ${activeTaskSessionIndex + 1} of ${activeTaskSessionQueue.length}: ${currentBlock.label}`;
+                    sessionInfoEl.classList.remove('hidden');
+                } else {
+                    sessionInfoEl.classList.add('hidden');
+                }
+            }
+        }
+
+        function buildTaskSessionBlocks(totalMins) {
+            const blocks = [];
+            let remaining = Math.max(1, parseInt(totalMins, 10) || 25);
+            while (remaining > 0) {
+                const chunk = Math.min(30, remaining);
+                blocks.push({ mode: 'focus', mins: chunk, label: `${chunk}m Focus` });
+                remaining -= chunk;
+                if (remaining > 0) {
+                    blocks.push({ mode: 'break', mins: 5, label: '5m Break' });
+                }
+            }
+            return blocks;
+        }
+
+        function startTimerForTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+
+            activeTaskSessionTitle = task.title || 'Task';
+            activeTaskSessionQueue = buildTaskSessionBlocks(task.duration);
+            activeTaskSessionIndex = 0;
+
+            const first = activeTaskSessionQueue[0];
+            timerMode = first.mode;
+            timerSeconds = first.mins * 60;
+
+            const focusBtn = document.getElementById('mode-focus');
+            const breakBtn = document.getElementById('mode-break');
+            const activeCls = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer';
+            const idleCls = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
+            if (focusBtn) focusBtn.className = timerMode === 'focus' ? activeCls : idleCls;
+            if (breakBtn) breakBtn.className = timerMode === 'break' ? activeCls : idleCls;
+
+            toggleTimer();
+            const splitSummary = activeTaskSessionQueue.map(b => b.label).join(' → ');
+            showToast(`Started: ${activeTaskSessionTitle} (${splitSummary})`, '⏱️');
+            document.getElementById('timer-display')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
         function updateTimerDurations() {
@@ -2262,7 +2322,29 @@
                 if (timerSeconds <= 0) {
                     clearInterval(timerInterval);
                     timerInterval = null;
-                    triggerTimerRingAlert(timerMode === 'focus' ? 'Focus session complete!' : 'Break finished! Back to focus.');
+                    if (activeTaskSessionQueue.length > 0 && activeTaskSessionIndex + 1 < activeTaskSessionQueue.length) {
+                        activeTaskSessionIndex++;
+                        const nextBlock = activeTaskSessionQueue[activeTaskSessionIndex];
+                        timerMode = nextBlock.mode;
+                        timerSeconds = nextBlock.mins * 60;
+                        triggerTimerRingAlert(
+                            nextBlock.mode === 'break'
+                                ? `Focus block done! Starting ${nextBlock.label}.`
+                                : `Break finished! Starting ${nextBlock.label} for "${activeTaskSessionTitle}".`
+                        );
+                        toggleTimer();
+                    } else {
+                        const doneTitle = activeTaskSessionTitle;
+                        activeTaskSessionQueue = [];
+                        activeTaskSessionIndex = 0;
+                        activeTaskSessionTitle = '';
+                        updateTimerUI();
+                        triggerTimerRingAlert(
+                            doneTitle
+                                ? `Completed "${doneTitle}"!`
+                                : (timerMode === 'focus' ? 'Focus session complete!' : 'Break finished! Back to focus.')
+                        );
+                    }
                 }
             }, 500);
             updateTimerUI();
@@ -2273,6 +2355,9 @@
                 clearInterval(timerInterval);
                 timerInterval = null;
             }
+            activeTaskSessionQueue = [];
+            activeTaskSessionIndex = 0;
+            activeTaskSessionTitle = '';
             timerSeconds = (timerMode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
             updateTimerUI();
         }
