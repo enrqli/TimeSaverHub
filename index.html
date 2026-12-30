@@ -2387,14 +2387,21 @@
                         );
                     } else {
                         const doneTitle = activeTaskSessionTitle;
+                        const wasFocusMode = timerMode === 'focus';
                         activeTaskSessionQueue = [];
                         activeTaskSessionIndex = 0;
                         activeTaskSessionTitle = '';
-                        updateTimerUI();
+                        if (wasFocusMode) {
+                            setTimerMode('break');
+                        } else {
+                            setTimerMode('focus');
+                        }
                         triggerTimerRingAlert(
                             doneTitle
-                                ? `Completed "${doneTitle}"!`
-                                : (timerMode === 'focus' ? 'Focus session complete!' : 'Break finished! Back to focus.')
+                                ? `Completed "${doneTitle}"! Switched to Break — press Start when ready.`
+                                : (wasFocusMode
+                                    ? `Focus session complete! Switched to ${timerConfig.breakMins}m Break — press Start when ready.`
+                                    : `Break finished! Switched to ${timerConfig.focusMins}m Focus — press Start when ready.`)
                         );
                     }
                 }
