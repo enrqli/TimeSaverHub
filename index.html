@@ -1001,6 +1001,8 @@
             selectedCalendarDateStr = toISODateKey(todayNow);
             const quickForm = document.getElementById('quick-capture-form');
             if (quickForm) quickForm.addEventListener('submit', handleQuickAdd);
+            const captureInput = document.getElementById('capture-input');
+            if (captureInput) captureInput.addEventListener('input', updateParsePreview);
 
             renderTasks();
             renderWeekBoard();
@@ -1309,18 +1311,25 @@
                 text = text.replace(/\blow\s*energy\b/i, ' ').trim();
             } else if (/\b(medium(?:\s*energy)?|med)\b/i.test(text)) {
                 energy = 'medium';
-                text = text.replace(/\bmedium\s*energy\b/i, ' ').trim();
+                text = text.replace(/\b(?:medium(?:\s*energy)?|med)\b/i, ' ').trim();
             }
 
-            // 4. Extract time ("at 4pm", "4:30pm", "16:00", "9 am", "noon", "midnight")
+            // 4. Extract time ("at 4pm", "4:30pm", "16:25", "at 10", "noon", "midnight")
+            // Only match numbers that clearly represent a time:
+            //   - 24h/clock format with colon (e.g., 16:25, 09:05)
+            //   - 12h format with am/pm (e.g., 4pm, 4:25pm, 10 am)
+            //   - preceded by "at", "from", or "@" (e.g., "at 10", "from 9")
             const namedTimeMatch = text.match(/\b(?:at\s+)?(noon|midnight)\b/i);
             if (namedTimeMatch) {
                 time = namedTimeMatch[1].toLowerCase() === 'noon' ? '12:00' : '00:00';
                 text = text.replace(namedTimeMatch[0], ' ').trim();
             } else {
-                const timeMatch = text.match(/\b(?:(?:at|from|@)\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
+                const timeMatch = text.match(/\b(?:(?:at|from|@)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?|(\d{1,2}):(\d{2})\s*(am|pm)?|(\d{1,2})\s*(am|pm))\b/i);
                 if (timeMatch) {
-                    const parsedTime = parseTimeTokenToHHMM(timeMatch[1], timeMatch[2], timeMatch[3]);
+                    const hourRaw = timeMatch[1] || timeMatch[4] || timeMatch[7];
+                    const minRaw = timeMatch[2] || timeMatch[5] || '';
+                    const merRaw = timeMatch[3] || timeMatch[6] || timeMatch[8] || '';
+                    const parsedTime = parseTimeTokenToHHMM(hourRaw, minRaw, merRaw);
                     if (parsedTime) {
                         time = parsedTime;
                         text = text.replace(timeMatch[0], ' ').trim();
@@ -2103,6 +2112,89 @@
             if (id) deleteTask(id);
         }
 
+        // --- Today Hub Actions & End-of-Day Rollover ---
+        function autoRescheduleTasks() {
+            const todayShort = getTodayShortDay();
+            const now = new Date();
+            let cursorMins = Math.max(START_HOUR * 60, Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15);
+            const pendingToday = tasks
+                .filter(t => (t.weekday || todayShort) === todayShort && t.day !== 'Tomorrow' && !t.done)
+                .sort((a, b) => (parseTimeToMinutes(a.time) ?? 9999) - (parseTimeToMinutes(b.time) ?? 9999));
+
+            pendingToday.forEach(t => {
+                t.time = minutesToHHMM(cursorMins);
+                cursorMins += Math.max(5, parseInt(t.duration, 10) || 15) + 5;
+            });
+
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            renderCalendar();
+            showToast(`Auto-rescheduled ${pendingToday.length} pending tasks`, '✨');
+        }
+
+        function clearCompletedTasks() {
+            const todayShort = getTodayShortDay();
+            const before = tasks.length;
+            tasks = tasks.filter(t => !((t.weekday || todayShort) === todayShort && t.day !== 'Tomorrow' && t.done));
+            const removed = before - tasks.length;
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            renderCalendar();
+            showToast(removed > 0 ? `Cleared ${removed} completed task${removed === 1 ? '' : 's'}` : 'No completed tasks to clear', '🧹');
+        }
+
+        function openRolloverModal() {
+            const modal = document.getElementById('rollover-modal');
+            const summary = document.getElementById('rollover-summary');
+            if (!modal || !summary) return;
+            const todayShort = getTodayShortDay();
+            const todayTasks = tasks.filter(t => (t.weekday || todayShort) === todayShort && t.day !== 'Tomorrow');
+            const doneCount = todayTasks.filter(t => t.done).length;
+            const leftCount = todayTasks.length - doneCount;
+            summary.innerHTML = `
+                <div class="font-semibold text-slate-800 dark:text-slate-100 mb-1">Today's Wrap-Up</div>
+                <div class="text-xs text-slate-600 dark:text-slate-300">
+                    ✅ <strong>${doneCount}</strong> completed &nbsp;•&nbsp; ⏳ <strong>${leftCount}</strong> unfinished
+                </div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function closeRolloverModal() {
+            document.getElementById('rollover-modal')?.classList.add('hidden');
+        }
+
+        function rolloverToTomorrow() {
+            const todayShort = getTodayShortDay();
+            const tomorrowShort = WEEK_DAYS[(WEEK_DAYS.indexOf(todayShort) + 1) % 7];
+            let moved = 0;
+            tasks.forEach(t => {
+                if ((t.weekday || todayShort) === todayShort && t.day !== 'Tomorrow' && !t.done) {
+                    t.weekday = tomorrowShort;
+                    t.day = 'Tomorrow';
+                    moved++;
+                }
+            });
+            saveTasks();
+            closeRolloverModal();
+            renderTasks();
+            renderWeekBoard();
+            renderCalendar();
+            showToast(`Pushed ${moved} task${moved === 1 ? '' : 's'} to ${DAY_FULL_NAMES[tomorrowShort] || tomorrowShort}`, '🌙');
+        }
+
+        function clearAllTasks() {
+            tasks = [];
+            saveTasks();
+            closeRolloverModal();
+            renderTasks();
+            renderWeekBoard();
+            renderCalendar();
+            showToast('Cleared all tasks', '🗑️');
+        }
+
         // --- Calendar & Time Utilities ---
         function toISODateKey(dateObj) {
             const y = dateObj.getFullYear();
@@ -2705,20 +2797,28 @@
                         ? `<div class="text-[11px] text-slate-400 text-center py-6">No unscheduled tasks</div>`
                         : colTasks.map(t => `
                             <div
+                                draggable="true"
+                                ondragstart="handleTaskDragStart(event, '${t.id}')"
+                                ondragend="handleTaskDragEnd(event)"
                                 onclick="openEditTaskModal('${t.id}')"
-                                class="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-xs transition cursor-pointer ${t.done ? 'opacity-55 line-through' : ''}"
+                                class="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 text-xs transition cursor-grab active:cursor-grabbing ${t.done ? 'opacity-55 line-through' : ''}"
                             >
                                 <div class="font-semibold truncate">${escapeHtml(t.title)}</div>
                                 <div class="text-[10px] text-slate-400 mt-0.5">${t.duration}m • ${t.energy}</div>
                             </div>
                         `).join('');
                     return `
-                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 flex flex-col gap-2">
+                        <div
+                            ondragover="handleBacklogDragOver(event)"
+                            ondragleave="handleColumnDragLeave(event)"
+                            ondrop="handleBacklogDrop(event)"
+                            class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 flex flex-col gap-2 transition"
+                        >
                             <div class="flex items-center justify-between text-xs font-bold pb-1.5 border-b border-slate-100 dark:border-slate-800">
                                 <span>${DAY_FULL_NAMES[col] || col}</span>
                                 <span class="text-[10px] text-slate-400">${colTasks.length}</span>
                             </div>
-                            <div class="space-y-1.5">${backlogHtml}</div>
+                            <div class="space-y-1.5 flex-1 min-h-[120px]">${backlogHtml}</div>
                         </div>
                     `;
                 }
@@ -2729,7 +2829,7 @@
                     const topPx = (h - START_HOUR) * HOUR_HEIGHT;
                     const label = h === 12 ? '12 PM' : (h > 12 ? `${h - 12} PM` : `${h} AM`);
                     hourRowsHtml += `
-                        <div class="absolute left-0 right-0 border-t border-slate-100 dark:border-slate-800/80 flex items-start" style="top:${topPx}px; height:${HOUR_HEIGHT}px;">
+                        <div class="absolute left-0 right-0 border-t border-slate-100 dark:border-slate-800/80 flex items-start pointer-events-none" style="top:${topPx}px; height:${HOUR_HEIGHT}px;">
                             <span class="w-10 shrink-0 text-[9px] font-semibold text-slate-400 tabular-nums pr-1 pt-0.5 text-right select-none">${label}</span>
                         </div>
                     `;
@@ -2759,10 +2859,13 @@
                             : 'border-l-emerald-500';
                     return `
                         <div
+                            draggable="true"
+                            ondragstart="handleTaskDragStart(event, '${t.id}')"
+                            ondragend="handleTaskDragEnd(event)"
                             onclick="openEditTaskModal('${t.id}')"
                             style="top:${topPx}px; height:${heightPx}px;"
-                            class="absolute left-11 right-1 px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 border-l-4 ${energyBorder} ${isActive ? 'ring-2 ring-indigo-500' : ''} hover:border-indigo-400 text-[10px] leading-tight overflow-hidden transition cursor-pointer shadow-sm ${t.done ? 'opacity-55 line-through' : ''}"
-                            title="${escapeHtml(t.title)} (${formatDisplayTime(t.time)} • ${t.duration}m)"
+                            class="absolute left-11 right-1 px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 border-l-4 ${energyBorder} ${isActive ? 'ring-2 ring-indigo-500' : ''} hover:border-indigo-400 text-[10px] leading-tight overflow-hidden transition cursor-grab active:cursor-grabbing shadow-sm ${t.done ? 'opacity-55 line-through' : ''}"
+                            title="${escapeHtml(t.title)} (${formatDisplayTime(t.time)} • ${t.duration}m) — Drag to reschedule"
                         >
                             <div class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums truncate">${formatDisplayTime(t.time)}</div>
                             <div class="font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(t.title)}</div>
@@ -2776,7 +2879,13 @@
                             <span class="${col === todayShort ? 'text-indigo-600 dark:text-indigo-400' : ''}">${DAY_FULL_NAMES[col] || col}</span>
                             <span class="text-[10px] text-slate-400">${colTasks.length}</span>
                         </div>
-                        <div class="relative w-full" style="height:${timelineHeight}px;">
+                        <div
+                            class="relative w-full"
+                            style="height:${timelineHeight}px;"
+                            ondragover="handleTimelineDragOver(event, '${col}')"
+                            ondragleave="handleColumnDragLeave(event)"
+                            ondrop="handleTimelineDrop(event, '${col}')"
+                        >
                             ${hourRowsHtml}
                             ${nowLineHtml}
                             ${cardsHtml}
@@ -2784,6 +2893,111 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        // --- Weekly Schedule Drag-and-Drop Rescheduling ---
+        function getSnappedMinutesFromEvent(event, containerEl) {
+            const rect = containerEl.getBoundingClientRect();
+            const rawY = event.clientY - rect.top - (dragStartOffsetY || 0);
+            const clampedY = Math.max(0, Math.min((END_HOUR - START_HOUR) * HOUR_HEIGHT - 15, rawY));
+            const rawMins = START_HOUR * 60 + (clampedY / HOUR_HEIGHT) * 60;
+            const snapped = Math.round(rawMins / 15) * 15;
+            return Math.max(START_HOUR * 60, Math.min(END_HOUR * 60 - 15, snapped));
+        }
+
+        function handleTaskDragStart(event, taskId) {
+            draggedTaskId = taskId;
+            const rect = event.currentTarget.getBoundingClientRect();
+            dragStartOffsetY = Math.max(0, Math.min(rect.height, event.clientY - rect.top));
+            event.currentTarget.classList.add('dragging-card');
+            if (event.dataTransfer) {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', taskId);
+            }
+        }
+
+        function handleTaskDragEnd(event) {
+            if (event.currentTarget) event.currentTarget.classList.remove('dragging-card');
+            document.querySelectorAll('.drag-over-col').forEach(el => el.classList.remove('drag-over-col'));
+            document.querySelectorAll('.snap-preview-line').forEach(el => el.remove());
+            draggedTaskId = null;
+            dragStartOffsetY = 0;
+        }
+
+        function handleTimelineDragOver(event, colDay) {
+            event.preventDefault();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+            const container = event.currentTarget;
+            container.classList.add('drag-over-col');
+
+            const snappedMins = getSnappedMinutesFromEvent(event, container);
+            const topPx = ((snappedMins - START_HOUR * 60) / 60) * HOUR_HEIGHT;
+            let preview = container.querySelector('.snap-preview-line');
+            if (!preview) {
+                preview = document.createElement('div');
+                preview.className = 'snap-preview-line';
+                preview.innerHTML = `<span class="snap-preview-badge"></span>`;
+                container.appendChild(preview);
+            }
+            preview.style.top = `${topPx}px`;
+            const badge = preview.querySelector('.snap-preview-badge');
+            if (badge) badge.textContent = formatDisplayTime(minutesToHHMM(snappedMins));
+        }
+
+        function handleColumnDragLeave(event) {
+            const container = event.currentTarget;
+            if (!container.contains(event.relatedTarget)) {
+                container.classList.remove('drag-over-col');
+                const preview = container.querySelector('.snap-preview-line');
+                if (preview) preview.remove();
+            }
+        }
+
+        function handleTimelineDrop(event, colDay) {
+            event.preventDefault();
+            const container = event.currentTarget;
+            container.classList.remove('drag-over-col');
+            const preview = container.querySelector('.snap-preview-line');
+            if (preview) preview.remove();
+
+            const taskId = draggedTaskId || (event.dataTransfer && event.dataTransfer.getData('text/plain'));
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            const snappedMins = getSnappedMinutesFromEvent(event, container);
+            const newTime = minutesToHHMM(snappedMins);
+            const todayShort = getTodayShortDay();
+            task.weekday = colDay;
+            task.day = colDay === todayShort ? 'Today' : colDay;
+            task.time = newTime;
+
+            saveTasks();
+            renderWeekBoard();
+            renderTasks();
+            renderCalendar();
+            showToast(`Moved "${task.title}" to ${DAY_FULL_NAMES[colDay] || colDay} at ${formatDisplayTime(newTime)}`, '📅');
+        }
+
+        function handleBacklogDragOver(event) {
+            event.preventDefault();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+            event.currentTarget.classList.add('drag-over-col');
+        }
+
+        function handleBacklogDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('drag-over-col');
+            const taskId = draggedTaskId || (event.dataTransfer && event.dataTransfer.getData('text/plain'));
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            task.weekday = 'Backlog';
+            task.day = 'Backlog';
+            saveTasks();
+            renderWeekBoard();
+            renderTasks();
+            renderCalendar();
+            showToast(`Moved "${task.title}" to Unscheduled`, '📥');
         }
 
         // --- AI Assistant (Schedule Helper & Free-Time Ideas) ---
