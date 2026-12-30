@@ -1007,12 +1007,14 @@
             renderTasks();
             renderWeekBoard();
             renderCalendar();
+            syncTimerToNearbyTask();
             updateTimerUI();
 
             // Keep current-time indicator & "what to do right now" updated every 30s
             setInterval(() => {
                 updateNowBanner();
                 checkUpcomingTaskNotifications();
+                syncTimerToNearbyTask();
                 if (activeView === 'week') renderWeekBoard();
             }, 30000);
             checkUpcomingTaskNotifications();
@@ -1241,6 +1243,11 @@
             return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
         }
 
+        function getCurrentTimeHHMM() {
+            const now = new Date();
+            return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
         function parseNaturalLanguage(input) {
             let text = input.trim();
             let day = 'Today';
@@ -1387,7 +1394,7 @@
 
             return {
                 title: cleanedTitle || input.trim(),
-                time: time || '09:00',
+                time: time || getCurrentTimeHHMM(),
                 hasExplicitTime: Boolean(time),
                 duration,
                 energy,
@@ -2387,6 +2394,48 @@
             return blocks;
         }
 
+        function findNearbyTaskForTimer(windowMins = 15) {
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const todayShort = getTodayShortDay();
+            const todayKey = toISODateKey(now);
+
+            const candidates = tasks
+                .filter(t => (t.weekday || todayShort) === todayShort && t.day !== 'Tomorrow' && !t.done)
+                .filter(t => !isTaskSkippedOnDate(t, todayKey) && !isTaskDoneOnDate(t, todayKey))
+                .map(t => {
+                    const start = parseTimeToMinutes(t.time);
+                    if (start === null) return null;
+                    const dur = Math.max(1, parseInt(t.duration, 10) || 25);
+                    const end = start + dur;
+                    const happeningNow = nowMins >= start && nowMins < end;
+                    const startingSoon = start > nowMins && start - nowMins <= windowMins;
+                    if (!happeningNow && !startingSoon) return null;
+                    return { task: t, start, happeningNow, diff: Math.abs(start - nowMins) };
+                })
+                .filter(Boolean)
+                .sort((a, b) => {
+                    if (a.happeningNow !== b.happeningNow) return a.happeningNow ? -1 : 1;
+                    return a.diff - b.diff;
+                });
+
+            return candidates.length > 0 ? candidates[0].task : null;
+        }
+
+        function syncTimerToNearbyTask() {
+            // Only auto-preview when the timer is NOT currently running and not in an active user-started session
+            if (timerInterval || timerMode !== 'focus' || activeTaskSessionQueue.length > 0) return;
+
+            const nearby = findNearbyTaskForTimer(15);
+            if (!nearby) return;
+
+            const blocks = buildTaskSessionBlocks(nearby.duration);
+            const firstBlock = blocks[0];
+            activeTaskSessionTitle = nearby.title || 'Task';
+            timerSeconds = firstBlock.mins * 60;
+            updateTimerUI();
+        }
+
         function startTimerForTask(taskId) {
             const task = tasks.find(t => t.id === taskId);
             if (!task) return;
@@ -2511,6 +2560,7 @@
             activeTaskSessionIndex = 0;
             activeTaskSessionTitle = '';
             timerSeconds = (timerMode === 'focus' ? timerConfig.focusMins : timerConfig.breakMins) * 60;
+            syncTimerToNearbyTask();
             updateTimerUI();
         }
 
