@@ -906,6 +906,7 @@
         let baseDocumentTitle = 'TimeSaver Hub';
         let titleFlashInterval = null;
         let chimeLoopInterval = null;
+        let alarmAudioCtx = null;
         const notifiedTaskKeys = new Set();
 
         // --- Initialization ---
@@ -2179,11 +2180,52 @@
             }
         }
 
+        function playAlarmBeep() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!alarmAudioCtx) alarmAudioCtx = new AudioCtx();
+                if (alarmAudioCtx.state === 'suspended') {
+                    alarmAudioCtx.resume().catch(() => {});
+                }
+                const now = alarmAudioCtx.currentTime;
+                [0, 0.22, 0.44].forEach((offset, idx) => {
+                    const osc = alarmAudioCtx.createOscillator();
+                    const gain = alarmAudioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(idx === 2 ? 1046.5 : 880, now + offset);
+                    gain.gain.setValueAtTime(0.0001, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.22, now + offset + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.18);
+                    osc.connect(gain);
+                    gain.connect(alarmAudioCtx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.2);
+                });
+            } catch (e) {
+                // audio unavailable
+            }
+        }
+
+        function startAlarmSound() {
+            stopAlarmSound();
+            playAlarmBeep();
+            chimeLoopInterval = setInterval(playAlarmBeep, 2500);
+        }
+
+        function stopAlarmSound() {
+            if (chimeLoopInterval) {
+                clearInterval(chimeLoopInterval);
+                chimeLoopInterval = null;
+            }
+        }
+
         function triggerTimerRingAlert(message) {
             const banner = document.getElementById('timer-ring-alert');
             const msgEl = document.getElementById('timer-ring-alert-msg');
             if (msgEl) msgEl.textContent = message;
             if (banner) banner.classList.remove('hidden');
+            startAlarmSound();
             if (document.hidden && !titleFlashInterval) {
                 let flip = false;
                 titleFlashInterval = setInterval(() => {
@@ -2202,6 +2244,7 @@
         function stopTimerRingAlert() {
             const banner = document.getElementById('timer-ring-alert');
             if (banner) banner.classList.add('hidden');
+            stopAlarmSound();
             stopTitleFlash();
         }
 
@@ -2330,12 +2373,18 @@
                         const nextBlock = activeTaskSessionQueue[activeTaskSessionIndex];
                         timerMode = nextBlock.mode;
                         timerSeconds = nextBlock.mins * 60;
+                        const focusBtn = document.getElementById('mode-focus');
+                        const breakBtn = document.getElementById('mode-break');
+                        const activeCls = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer';
+                        const idleCls = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-500 dark:text-slate-400 cursor-pointer';
+                        if (focusBtn) focusBtn.className = timerMode === 'focus' ? activeCls : idleCls;
+                        if (breakBtn) breakBtn.className = timerMode === 'break' ? activeCls : idleCls;
+                        updateTimerUI();
                         triggerTimerRingAlert(
                             nextBlock.mode === 'break'
-                                ? `Focus block done! Starting ${nextBlock.label}.`
-                                : `Break finished! Starting ${nextBlock.label} for "${activeTaskSessionTitle}".`
+                                ? `Focus block done! Press Start when ready for ${nextBlock.label}.`
+                                : `Break finished! Press Start when ready for ${nextBlock.label} of "${activeTaskSessionTitle}".`
                         );
-                        toggleTimer();
                     } else {
                         const doneTitle = activeTaskSessionTitle;
                         activeTaskSessionQueue = [];
@@ -2358,6 +2407,7 @@
                 clearInterval(timerInterval);
                 timerInterval = null;
             }
+            stopTimerRingAlert();
             activeTaskSessionQueue = [];
             activeTaskSessionIndex = 0;
             activeTaskSessionTitle = '';
