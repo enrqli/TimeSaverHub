@@ -2502,6 +2502,7 @@
                 updateTimerUI();
                 return;
             }
+            stopTimerRingAlert();
             timerEndTimestamp = Date.now() + timerSeconds * 1000;
             timerInterval = setInterval(() => {
                 timerSeconds = Math.max(0, Math.round((timerEndTimestamp - Date.now()) / 1000));
@@ -2899,8 +2900,8 @@
                         ? Math.max(START_HOUR * 60, Math.min((END_HOUR - 0.5) * 60, startM))
                         : START_HOUR * 60;
                     const topPx = ((clampedStart - START_HOUR * 60) / 60) * HOUR_HEIGHT;
-                    const dur = Math.max(15, parseInt(t.duration, 10) || 30);
-                    const heightPx = Math.max(30, (dur / 60) * HOUR_HEIGHT);
+                    const dur = Math.max(1, parseInt(t.duration, 10) || 30);
+                    const heightPx = Math.max(4, (dur / 60) * HOUR_HEIGHT);
                     const isActive = col === todayShort && !t.done && isTaskHappeningNow(t, nowMins);
                     const energyBorder = t.energy === 'high'
                         ? 'border-l-rose-500'
@@ -2914,7 +2915,7 @@
                             ondragend="handleTaskDragEnd(event)"
                             onclick="openEditTaskModal('${t.id}')"
                             style="top:${topPx}px; height:${heightPx}px;"
-                            class="absolute left-11 right-1 px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 border-l-4 ${energyBorder} ${isActive ? 'ring-2 ring-indigo-500' : ''} hover:border-indigo-400 text-[10px] leading-tight overflow-hidden transition cursor-grab active:cursor-grabbing shadow-sm ${t.done ? 'opacity-55 line-through' : ''}"
+                            class="absolute left-11 right-1 ${dur <= 10 ? 'px-1 py-0' : 'px-1.5 py-1'} rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 border-l-4 ${energyBorder} ${isActive ? 'ring-2 ring-indigo-500' : ''} hover:border-indigo-400 text-[10px] leading-tight overflow-hidden transition cursor-grab active:cursor-grabbing shadow-sm ${t.done ? 'opacity-55 line-through' : ''}"
                             title="${escapeHtml(t.title)} (${formatDisplayTime(t.time)} • ${t.duration}m) — Drag to reschedule"
                         >
                             <div class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums truncate">${formatDisplayTime(t.time)}</div>
