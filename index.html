@@ -1065,7 +1065,7 @@
                         : todayShort;
                 }
                 if (!t.recurrence) {
-                    t.recurrence = t.repeatWeekly ? 'daily' : 'once';
+                    t.recurrence = 'once';
                 }
                 if (!Array.isArray(t.recurrenceDays)) {
                     t.recurrenceDays = t.recurrence === 'daily' ? [...WEEK_DAYS] : [];
@@ -1563,10 +1563,10 @@
             const todayShort = getTodayShortDay();
             const todayKey = toISODateKey(new Date());
             const todayTasks = tasks.filter(t => {
-                if (t.day === 'Tomorrow') return false;
+                if (t.day === 'Tomorrow' || t.weekday === 'Backlog') return false;
                 if (isTaskSkippedOnDate(t, todayKey)) return false;
                 if (t.recurrence === 'daily') return true;
-                if (t.recurrence === 'custom' && Array.isArray(t.recurrenceDays)) {
+                if (t.recurrence === 'custom' && Array.isArray(t.recurrenceDays) && t.recurrenceDays.length > 0) {
                     return t.recurrenceDays.includes(todayShort);
                 }
                 return (t.weekday || todayShort) === todayShort;
@@ -1795,10 +1795,12 @@
             const task = tasks.find(t => t.id === id);
             if (!task) return;
             task.repeatWeekly = !task.repeatWeekly;
+            task.recurrence = task.repeatWeekly ? 'daily' : 'once';
+            task.recurrenceDays = task.repeatWeekly ? [...WEEK_DAYS] : [];
             saveTasks();
             renderTasks();
             renderWeekBoard();
-            showToast(task.repeatWeekly ? 'Set to repeat weekly' : 'Removed weekly repeat', '🔁');
+            showToast(task.repeatWeekly ? 'Set to repeat daily' : 'Removed daily repeat', '🔁');
         }
 
         function isTaskDoneOnDate(task, dateKey) {
