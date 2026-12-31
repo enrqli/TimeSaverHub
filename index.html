@@ -121,6 +121,10 @@
 
             <!-- Header Actions -->
             <div class="flex items-center gap-2.5">
+                <button onclick="clearDemoItems()" title="Remove starter demo tasks" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 dark:text-rose-300 text-xs font-semibold transition cursor-pointer">
+                    <span>🧹</span>
+                    <span class="hidden sm:inline">Clear Demo</span>
+                </button>
                 <button onclick="openRolloverModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 text-xs font-semibold transition cursor-pointer">
                     <span>🌙</span>
                     <span class="hidden sm:inline">End-of-Day Wrap</span>
@@ -1599,7 +1603,8 @@
 
             const now = new Date();
             const nowMins = now.getHours() * 60 + now.getMinutes();
-            const activeTasks = filtered.filter(t => !t.done);
+            const activeTasks = filtered.filter(t => !t.done && !t.unimportant);
+            const activeUnimportantTasks = filtered.filter(t => !t.done && Boolean(t.unimportant));
             const completedTasks = filtered.filter(t => t.done);
 
             const renderTaskRow = (task) => {
@@ -1694,7 +1699,18 @@
 
             const activeHtml = activeTasks.length > 0
                 ? activeTasks.map(renderTaskRow).join('')
-                : `<div class="text-center py-6 text-xs text-slate-400">${completedTasks.length > 0 ? 'All tasks in this view are completed!' : 'No tasks scheduled for today yet. Add one above or switch filters!'}</div>`;
+                : (activeUnimportantTasks.length === 0
+                    ? `<div class="text-center py-6 text-xs text-slate-400">${completedTasks.length > 0 ? 'All tasks in this view are completed!' : 'No tasks scheduled for today yet. Add one above or switch filters!'}</div>`
+                    : '');
+
+            const unimportantSectionHtml = activeUnimportantTasks.length > 0
+                ? `
+                    <div class="mt-2 pt-2 border-t border-dashed border-slate-200 dark:border-slate-800 flex flex-col gap-1.5">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Unimportant (${activeUnimportantTasks.length})</div>
+                        ${activeUnimportantTasks.map(renderTaskRow).join('')}
+                    </div>
+                `
+                : '';
 
             const doneSectionHtml = completedTasks.length > 0
                 ? `
@@ -1710,7 +1726,7 @@
                 `
                 : '';
 
-            list.innerHTML = activeHtml + doneSectionHtml;
+            list.innerHTML = activeHtml + unimportantSectionHtml + doneSectionHtml;
         }
 
         function toggleQuickTapDays() {
@@ -2309,6 +2325,23 @@
             renderWeekBoard();
             renderCalendar();
             showToast('Cleared all tasks', '🗑️');
+        }
+
+        function clearDemoItems() {
+            const demoIds = new Set(starterTasks.map(t => t.id));
+            const before = tasks.length;
+            tasks = tasks.filter(t => !demoIds.has(t.id));
+            const removed = before - tasks.length;
+            saveTasks();
+            renderTasks();
+            renderWeekBoard();
+            renderCalendar();
+            showToast(
+                removed > 0
+                    ? `Cleared ${removed} demo item${removed === 1 ? '' : 's'}! Ready for yours.`
+                    : 'No demo items left to clear',
+                '🧹'
+            );
         }
 
         // --- Calendar & Time Utilities ---
@@ -3322,6 +3355,7 @@
                     parts: [{
                         text: `You are TimeSaver AI, a friendly, concise scheduling assistant inside a student productivity app.
 Use the user's schedule context below to suggest free-time activities, edit/reschedule existing tasks, or add one or multiple tasks at once.
+If the user asks to schedule something in their free time (or "when I'm free" / "open slot"), pick the earliest open time slot today after the current time that does not overlap any existing pending task, and schedule it there.
 When modifying tasks, respond with a short helpful reply AND include a JSON block at the very end wrapped in [[ACTIONS:{...}]] using this schema:
 {
   "add": [{"title":"...","time":"HH:MM","duration":30,"energy":"high|medium|low","weekday":"Mon|Tue|Wed|Thu|Fri|Sat|Sun"}],
@@ -3506,8 +3540,11 @@ ${buildScheduleContextSummary()}`
 
             // 2. Add one or multiple tasks at once locally
             if (wantsToSchedule) {
+                const wantsFreeSlot = /\b(free\s*time|when\s*i(?:'|’)?m\s*free|open\s*(?:time\s*)?slot|available\s*(?:time|slot)|any\s*free\s*time)\b/i.test(userText);
                 const cleanedPrompt = userText
                     .replace(/^\s*(?:please\s+)?(?:can\s+you\s+)?(?:find\s+(?:a\s+)?(?:good\s+)?open\s+(?:time\s+)?slot\s+(?:today\s+|tomorrow\s+)?(?:for\s+)?)/i, '')
+                    .replace(/\b(?:during|in|on|into|for)\s+(?:my\s+)?(?:free\s*time|open\s*(?:time\s*)?slot|available\s*(?:time|slot)|when\s*i(?:'|’)?m\s*free)\b/gi, '')
+                    .replace(/\bwhen\s*i(?:'|’)?m\s*free\b/gi, '')
                     .replace(/\b(?:and\s+)?(?:schedule|add|book|plan|put)\s+(?:it|that|this|them)\b[.!?]*/gi, '')
                     .replace(/^\s*(?:please\s+)?(?:can\s+you\s+)?(?:schedule|add|book|plan|put)\s+/i, '')
                     .trim();
@@ -3524,7 +3561,7 @@ ${buildScheduleContextSummary()}`
                 rawSegments.forEach(seg => {
                     const parsed = parseNaturalLanguage(seg);
                     let chosenTime = parsed.time;
-                    if (!parsed.hasExplicitTime) {
+                    if (!parsed.hasExplicitTime || wantsFreeSlot) {
                         if (rollingMinutes !== null) {
                             chosenTime = minutesToHHMM(rollingMinutes);
                         } else {
@@ -3537,7 +3574,7 @@ ${buildScheduleContextSummary()}`
 
                     const rawTitle = parsed.title
                         .replace(/^\s*(?:a|an|for|me|the)\s+/i, '')
-                        .replace(/\s+(?:and|for|to|at)$/i, '')
+                        .replace(/\s+(?:and|for|to|at|in)$/i, '')
                         .replace(/[.!?]+$/, '')
                         .trim() || 'Study session';
                     const cleanTitle = rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
@@ -3551,7 +3588,9 @@ ${buildScheduleContextSummary()}`
                 });
 
                 const badgeHtml = applyAIActions({ add: toAdd });
-                const label = toAdd.length > 1 ? `I scheduled ${toAdd.length} tasks locally for you!` : 'I scheduled that locally for you!';
+                const label = wantsFreeSlot
+                    ? `Found an open slot in your free time and scheduled ${toAdd.length > 1 ? `${toAdd.length} tasks` : 'it'} for you!`
+                    : (toAdd.length > 1 ? `I scheduled ${toAdd.length} tasks locally for you!` : 'I scheduled that locally for you!');
                 return `${label}\n\n${badgeHtml}`;
             }
 
