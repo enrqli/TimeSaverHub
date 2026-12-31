@@ -1565,10 +1565,6 @@
             const todayTasks = tasks.filter(t => {
                 if (t.day === 'Tomorrow' || t.weekday === 'Backlog') return false;
                 if (isTaskSkippedOnDate(t, todayKey)) return false;
-                if (t.recurrence === 'daily') return true;
-                if (t.recurrence === 'custom' && Array.isArray(t.recurrenceDays) && t.recurrenceDays.length > 0) {
-                    return t.recurrenceDays.includes(todayShort);
-                }
                 return (t.weekday || todayShort) === todayShort;
             });
 
