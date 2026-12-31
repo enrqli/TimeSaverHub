@@ -1528,7 +1528,7 @@
 
             const parsed = parseNaturalLanguage(raw || 'Quick note');
             const isUnimportant = parsed.unimportant || unimpChecked;
-            const targetWeekday = activeView === 'week' && parsed.recurrence === 'once' && parsed.day === 'Today' && !parsed.hasExplicitTime
+            const targetWeekday = (!isUnimportant && activeView === 'week' && parsed.recurrence === 'once' && parsed.day === 'Today' && !parsed.hasExplicitTime)
                 ? 'Backlog'
                 : parsed.targetWeekday;
 
@@ -1552,7 +1552,18 @@
             renderTasks();
             renderWeekBoard();
             renderCalendar();
-            showToast(`Added "${parsed.title}"`, '⚡');
+            showToast(newItems.length > 1 ? `Added ${newItems.length} scheduled occurrences` : `Added "${parsed.title}"`, '✅');
+        }
+
+        function setFilter(filter) {
+            activeFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isActive = btn.dataset.filter === filter;
+                btn.className = isActive
+                    ? 'filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white'
+                    : 'filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+            });
+            renderTasks();
         }
 
         function renderTasks() {
@@ -1563,6 +1574,7 @@
             const todayShort = getTodayShortDay();
             const todayKey = toISODateKey(new Date());
             const todayTasks = tasks.filter(t => {
+                if (t.unimportant) return !isTaskSkippedOnDate(t, todayKey);
                 if (t.day === 'Tomorrow' || t.weekday === 'Backlog') return false;
                 if (isTaskSkippedOnDate(t, todayKey)) return false;
                 return (t.weekday || todayShort) === todayShort;
